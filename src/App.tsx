@@ -21,20 +21,23 @@ import ThemeToggle from "./components/ThemeToggle";
 import LiveActivity from "./components/LiveActivity";
 import ModeTrends from "./components/ModeTrends";
 import PracticeModal from "./components/PracticeModal";
+import DocsPage from "./components/DocsPage";
+import Footer from "./components/Footer";
 
 export default function App() {
-  const initialView = (): "home" | "zone" | "pvp" | "about" => {
+  const initialView = (): "home" | "zone" | "pvp" | "about" | "docs" => {
     if (typeof window === "undefined") return "home";
     if (window.location.pathname.startsWith("/about")) return "about";
     if (window.location.pathname.startsWith("/pvp")) return "pvp";
     if (window.location.pathname.startsWith("/bettingzone")) return "zone";
+    if (window.location.pathname.startsWith("/docs")) return "docs";
     return "home";
   };
-  const [view, setView] = React.useState<"home" | "zone" | "pvp" | "about">(initialView);
+  const [view, setView] = React.useState<"home" | "zone" | "pvp" | "about" | "docs">(initialView);
 
-  const goView = React.useCallback((next: "home" | "zone" | "pvp" | "about") => {
+  const goView = React.useCallback((next: "home" | "zone" | "pvp" | "about" | "docs") => {
     setView(next);
-    const path = next === "zone" ? "/bettingzone" : next === "pvp" ? "/pvp" : next === "about" ? "/about" : "/";
+    const path = next === "zone" ? "/bettingzone" : next === "pvp" ? "/pvp" : next === "about" ? "/about" : next === "docs" ? "/docs" : "/";
     if (typeof window !== "undefined" && window.location.pathname !== path) {
       window.history.pushState({}, "", path);
     }
@@ -128,6 +131,10 @@ export default function App() {
   const totalBetsAllTime = [...rounds, ...allHistory].reduce((s, r) => s + r.totalBets, 0);
 
 
+  if (view === "docs") {
+    return <DocsPage onBack={() => goView("home")} />;
+  }
+
   if (view === "about") {
     return <AboutPage onBack={() => goView("pvp")} />;
   }
@@ -156,6 +163,7 @@ export default function App() {
             </div>
           </div>
           <Home onEnter={() => goView("zone")} />
+          <Footer onDocs={() => goView("docs")} />
         </div>
         {pfBlock != null && <ProvablyFair block={pfBlock} onClose={() => setPfBlock(null)} />}
         {showPractice && <PracticeModal onClose={() => setShowPractice(false)} />}
