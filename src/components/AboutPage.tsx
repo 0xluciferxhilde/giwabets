@@ -118,7 +118,7 @@ export default function AboutPage({ onBack }: { onBack: () => void }) {
         backgroundImage: "linear-gradient(rgba(15,23,42,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(15,23,42,.06) 1px,transparent 1px)",
         backgroundSize: "32px 32px",
         color: INK,
-        fontFamily: "'Space Grotesk',system-ui,sans-serif",
+        fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
       }}
     >
       <style>{`

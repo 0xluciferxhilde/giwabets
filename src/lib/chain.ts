@@ -69,7 +69,25 @@ export type OnchainRound = RoundView & {
   modeRoundIds: Partial<Record<ModeId, number>>;
 };
 
-function buildRound(entries: ChainRoundRaw[]): OnchainRound {
+function buildRound(rawEntries: ChainRoundRaw[]): OnchainRound {
+  // The engine can create two rounds for the same game at the same lockAt.
+  // Collapse them to one per game so pools/bets aren't double-counted and the
+  // carousel never shows a duplicate card: a settled copy wins over an unsettled
+  // one, otherwise the newest roundId.
+  const byMode = new Map<ModeId, ChainRoundRaw>();
+  for (const e of rawEntries) {
+    const cur = byMode.get(e.game.mode);
+    if (!cur) { byMode.set(e.game.mode, e); continue; }
+    const eSettled = e.status === STATUS.SETTLED;
+    const curSettled = cur.status === STATUS.SETTLED;
+    if (eSettled !== curSettled) {
+      if (eSettled) byMode.set(e.game.mode, e);
+    } else if (e.roundId > cur.roundId) {
+      byMode.set(e.game.mode, e);
+    }
+  }
+  const entries = [...byMode.values()];
+
   const lockAt = entries[0].lockAt;
   const settleAt = entries[0].settleAt;
   const modeRoundIds: Partial<Record<ModeId, number>> = {};

@@ -767,7 +767,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
           border: "3px solid #000", borderRadius: 12,
           boxShadow: "5px 5px 0 0 #000",
           padding: "12px 18px",
-          fontFamily: "'Space Grotesk',system-ui,sans-serif",
+          fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
           fontWeight: 900, fontSize: 14, letterSpacing: ".04em",
           zIndex: 1000,
           animation: "fade-in .3s ease-out",

@@ -8,9 +8,9 @@
   --gold:#fde047; --purple:#7c3aed; --cyan:#22d3ee;
   --accent:#7c5cff; --accent-2:#22d3ee;
   --ease:cubic-bezier(.22,1,.36,1);
-  --font:"Inter",system-ui,sans-serif;
-  --display:"Space Grotesk",system-ui,sans-serif;
-  --mono:"JetBrains Mono",monospace;
+  --font:"Pretendard Variable",Pretendard,-apple-system,"Segoe UI",system-ui,sans-serif;
+  --display:"Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 /* neo-brutalist theme tokens. Light values = the original look.
    .nb-light pins a subtree to light (PvP / About pages are light-only). */

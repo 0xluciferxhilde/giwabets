@@ -51,7 +51,7 @@ const panel: React.CSSProperties = {
   background: "var(--nb-page)", color: "var(--nb-ink)", borderRadius: 18, border: "4px solid var(--nb-border)",
   boxShadow: "10px 10px 0 0 var(--nb-shadow-2)",
   width: "min(980px,100%)", maxHeight: "92vh", overflow: "auto",
-  padding: "28px 26px", fontFamily: "'Space Grotesk',system-ui,sans-serif",
+  padding: "28px 26px", fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
   backgroundImage: "linear-gradient(var(--nb-grid-soft) 1px,transparent 1px),linear-gradient(90deg,var(--nb-grid-soft) 1px,transparent 1px)",
   backgroundSize: "22px 22px",
 };

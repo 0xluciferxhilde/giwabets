@@ -247,7 +247,7 @@ export default function MysteryBox({
           display: "inline-flex", alignItems: "center", gap: 8,
           background: "#fff", color: "#0a0a0a", border: "3px solid #000",
           borderRadius: 12, padding: "10px 14px", fontWeight: 900,
-          fontFamily: "'Space Grotesk',system-ui,sans-serif",
+          fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
           letterSpacing: ".04em", textTransform: "uppercase",
           boxShadow: "5px 5px 0 0 rgba(0,0,0,.9)", cursor: "pointer",
           fontSize: 12, lineHeight: 1, position: "relative",
@@ -286,7 +286,7 @@ export default function MysteryBox({
               width: "100%", maxWidth: 360,
               position: "relative",
               display: "flex", flexDirection: "column", alignItems: "center", gap: 14,
-              fontFamily: "'Space Grotesk',system-ui,sans-serif",
+              fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
             }}
           >
             <button
