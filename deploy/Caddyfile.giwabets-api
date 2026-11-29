@@ -1,0 +1,7 @@
+# GiwaBets points API (points/index.mjs, run by PM2 on 127.0.0.1:3210).
+# Add this block to /etc/caddy/Caddyfile only after the giwabets-api DNS record
+# points to this server, then `caddy validate` and `systemctl reload caddy`.
+giwabets-api.test-hub.xyz {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3210
+}

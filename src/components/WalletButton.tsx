@@ -57,7 +57,7 @@ export default function WalletButton() {
                     textAlign: "center",
                     boxShadow: "0 30px 80px rgba(0,0,0,.7), 0 0 0 1px rgba(249,115,22,.15)",
                     color: "#fff",
-                    fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
+                    fontFamily: "var(--display)",
                   }}
                 >
                   <button

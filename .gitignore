@@ -4,3 +4,6 @@ dist/
 !.env.example
 *.log
 .DS_Store
+# runtime files from deploy/settle-stuck-rounds.mjs and points/index.mjs
+stuck-rounds-scan.json
+points-state.json*
