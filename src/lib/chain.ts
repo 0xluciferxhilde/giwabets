@@ -292,6 +292,53 @@ export function usePayouts(active: boolean, lookback = 8000n) {
   return payouts;
 }
 
+export type BetEvent = { wallet: string; mode: string; pick: string; stake: number; block: number; key: string };
+
+/** Recent BetPlaced events across all contracts — powers the live activity feed. */
+export function useRecentBets(active: boolean, lookback = 4000n) {
+  const client = usePublicClient();
+  const [bets, setBets] = React.useState<BetEvent[]>([]);
+
+  React.useEffect(() => {
+    if (!active || !client) return;
+    let alive = true;
+    const load = async () => {
+      try {
+        const head = await client.getBlockNumber();
+        const fromBlock = head > lookback ? head - lookback : 0n;
+        const per = await Promise.all(
+          GAMES.map(async (g) => {
+            try {
+              const logs = await client.getContractEvents({
+                address: g.address, abi: g.abi, eventName: "BetPlaced", fromBlock, toBlock: head,
+              });
+              return logs.map((l: any) => {
+                let pick = "";
+                try { pick = g.decodeResult(BigInt(l.args.pick ?? 0n)); } catch { pick = String(l.args.pick ?? ""); }
+                return {
+                  wallet: String(l.args.player),
+                  mode: g.mode as string,
+                  pick,
+                  stake: Number(formatEther(BigInt(l.args.amount ?? 0n))),
+                  block: Number(l.blockNumber),
+                  key: `${l.transactionHash}:${l.logIndex}`,
+                };
+              });
+            } catch { return []; }
+          }),
+        );
+        if (!alive) return;
+        setBets(per.flat().sort((a, b) => b.block - a.block).slice(0, 40));
+      } catch { /* rpc hiccup — keep last known state */ }
+    };
+    load();
+    const id = setInterval(load, 10000);
+    return () => { alive = false; clearInterval(id); };
+  }, [active, client, lookback]);
+
+  return bets;
+}
+
 export type WalletBet = {
   mode: string;
   pick: string;

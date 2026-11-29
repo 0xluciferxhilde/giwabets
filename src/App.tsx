@@ -18,6 +18,9 @@ import HeaderStats from "./components/HeaderStats";
 import PvpPage from "./components/PvpPage";
 import AboutPage from "./components/AboutPage";
 import ThemeToggle from "./components/ThemeToggle";
+import LiveActivity from "./components/LiveActivity";
+import ModeTrends from "./components/ModeTrends";
+import PracticeModal from "./components/PracticeModal";
 
 export default function App() {
   const initialView = (): "home" | "zone" | "pvp" | "about" => {
@@ -47,6 +50,7 @@ export default function App() {
   const [historyPage, setHistoryPage] = React.useState(1);
   const [pfBlock, setPfBlock] = React.useState<number | null>(null);
   const [showYourBets, setShowYourBets] = React.useState(false);
+  const [showPractice, setShowPractice] = React.useState(false);
 
   const { address, isConnected } = useAccount();
   const { data: balance, refetch: refetchBal } = useBalance({
@@ -146,6 +150,7 @@ export default function App() {
             </div>
             <div className="top-right">
               <div className="live-head"><span className="pulse" /> Block <b className="mono" style={{ marginLeft: 4 }}>#{head?.toLocaleString() ?? "…"}</b></div>
+              <button className="practice-btn" onClick={() => setShowPractice(true)}>Practice</button>
               <button className="btn btn-primary btn-sm" onClick={() => goView("zone")}>Enter Zone</button>
               <ThemeToggle />
             </div>
@@ -153,6 +158,7 @@ export default function App() {
           <Home onEnter={() => goView("zone")} />
         </div>
         {pfBlock != null && <ProvablyFair block={pfBlock} onClose={() => setPfBlock(null)} />}
+        {showPractice && <PracticeModal onClose={() => setShowPractice(false)} />}
       </>
     );
   }
@@ -172,6 +178,7 @@ export default function App() {
           </div>
           <div className="top-right">
             <div className="live-head"><span className="pulse" /> Block <b className="mono" style={{ marginLeft: 4 }}>#{head?.toLocaleString() ?? "…"}</b></div>
+            <button className="practice-btn" onClick={() => setShowPractice(true)}>Practice</button>
             <WalletButton />
             <ThemeToggle />
           </div>
@@ -258,6 +265,9 @@ export default function App() {
               )}
             </div>
 
+            <div className="side-col">
+            <LiveActivity active={inZone} />
+            <ModeTrends history={allHistory} />
             <aside className="side">
               <div className="side-head">
                 <History size={15} /> Ended Rounds
@@ -305,6 +315,7 @@ export default function App() {
                 </div>
               )}
             </aside>
+            </div>
           </div>
         </div>
       </div>
@@ -319,6 +330,7 @@ export default function App() {
           onClose={() => setShowYourBets(false)}
         />
       )}
+      {showPractice && <PracticeModal onClose={() => setShowPractice(false)} />}
     </>
   );
 }
