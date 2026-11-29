@@ -21,6 +21,15 @@ main() {
   local keep="${KEEP:-3}"
   [ "$keep" -ge 1 ] || { echo "KEEP must be at least 1" >&2; return 1; }
 
+  # a build peaks around 1.8 GB of RAM; don't start one that could push the
+  # other sites on this server into the out-of-memory killer
+  local min_free_mb="${MIN_FREE_MB:-2500}" avail_mb
+  avail_mb="$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)"
+  if [ "${avail_mb:-0}" -lt "$min_free_mb" ]; then
+    echo "only ${avail_mb:-?} MB RAM available, need $min_free_mb MB; nothing changed (override with MIN_FREE_MB)" >&2
+    return 1
+  fi
+
   cd "$repo_dir"
   git fetch --quiet origin "$branch"
   git checkout --quiet "$branch"
