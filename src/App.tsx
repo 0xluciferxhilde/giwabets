@@ -59,8 +59,9 @@ export default function App() {
 
   // ===== everything below comes straight from the game contracts =====
   const inZone = view === "zone";
-  const { live: rounds, history: allHistory, refresh } = useOnchainRounds(inZone);
-  const head = useHead(inZone);
+  const { live: rounds, history: allHistory, refresh, loaded: roundsLoaded, lastRoundAt } = useOnchainRounds(inZone);
+  // the home topbar shows the live block too, so poll the head there as well
+  const head = useHead(inZone || view === "home");
 
   // wallet bets are read from the contracts — never from component memory,
   // so they survive a page refresh and split live/ended on one `settled` flag.
@@ -136,7 +137,7 @@ export default function App() {
         <div className="app zone-mode">
           <div className="topbar">
             <div className="logo">
-              <img src="https://raw.githubusercontent.com/dopedopex/your-friendly-helper/main/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
+              <img src="/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
               <div><h1>Giwa<b>Bets</b></h1></div>
             </div>
             <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: 10 }}>
@@ -161,7 +162,7 @@ export default function App() {
       <div className="app zone-mode">
         <div className="topbar">
           <div className="logo" style={{ cursor: "pointer" }} onClick={() => goView("home")}>
-            <img src="https://raw.githubusercontent.com/dopedopex/your-friendly-helper/main/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
+            <img src="/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
             <div><h1>Giwa<b>Bets</b></h1></div>
           </div>
           <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: 10 }}>
@@ -223,7 +224,23 @@ export default function App() {
 
           <div className="zone-grid">
             <div className="rounds-carousel-wrap">
-              {rounds.length === 0 && <div className="empty">Connecting to the round engine…</div>}
+              {rounds.length === 0 && (
+                <div className="empty">
+                  {!roundsLoaded ? (
+                    "Loading live rounds from GIWA Sepolia…"
+                  ) : (
+                    <>
+                      No live rounds right now. The round engine is not creating new rounds;
+                      they will show up here automatically once it is back online.
+                      {lastRoundAt != null && (
+                        <div style={{ marginTop: 6, fontSize: 12 }}>
+                          Last round: {new Date(lastRoundAt).toLocaleString()}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
               {rounds.length > 0 && (
                 <RoundsCarousel
                   key={resetKey}

@@ -9,7 +9,7 @@ export default function Home({ onEnter }: { onEnter: () => void }) {
       <section className="hero">
         <img
           className="hero-logo"
-          src="https://raw.githubusercontent.com/dopedopex/your-friendly-helper/main/logo.png"
+          src="/logo.png"
           alt="GiwaBets"
         />
         <h1>Bet on the<br /><span className="grad">next block.</span></h1>
