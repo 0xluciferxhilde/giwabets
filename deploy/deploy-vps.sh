@@ -35,8 +35,12 @@ main() {
   local release
   release="$site_dir/releases/$(date +%Y%m%d-%H%M%S)-$rev"
   mkdir -p "$site_dir/releases"
-  nice -n 10 node node_modules/vite/bin/vite.js build --outDir "$release" --emptyOutDir --logLevel warn
-  [ -f "$release/index.html" ] || { echo "build has no index.html, live site left unchanged" >&2; return 1; }
+  if ! nice -n 10 node node_modules/vite/bin/vite.js build --outDir "$release" --emptyOutDir --logLevel warn \
+      || [ ! -f "$release/index.html" ]; then
+    rm -rf -- "$release"
+    echo "build failed, live site left unchanged" >&2
+    return 1
+  fi
 
   ln -sfn "$release" "$site_dir/current.tmp"
   mv -Tf "$site_dir/current.tmp" "$site_dir/current"
