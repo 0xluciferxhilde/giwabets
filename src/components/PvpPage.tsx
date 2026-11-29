@@ -583,7 +583,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
       <style>{`@keyframes pvpSpinIn { from { transform: rotate(-360deg); } to { transform: rotate(0); } }`}</style>
       <div className="topbar">
         <div className="logo" style={{ cursor: "pointer" }} onClick={onBack}>
-          <img src="https://raw.githubusercontent.com/dopedopex/your-friendly-helper/main/logo.png" alt="" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
+          <img src="/logo.png" alt="" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
           <div><h1>Bets<b>On</b>Block</h1></div>
         </div>
         <div className="pvp-topbar-mid" style={{ flex: 1, display: "flex", justifyContent: "center", padding: "0 16px" }}>

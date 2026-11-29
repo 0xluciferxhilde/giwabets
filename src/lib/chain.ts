@@ -142,6 +142,10 @@ export function useOnchainRounds(active: boolean) {
   const client = usePublicClient();
   const [live, setLive] = React.useState<OnchainRound[]>([]);
   const [history, setHistory] = React.useState<OnchainRound[]>([]);
+  /** true once the contracts have been read at least once (so "0 live rounds" is real, not loading) */
+  const [loaded, setLoaded] = React.useState(false);
+  /** lockAt (ms) of the newest round found on-chain, live or not */
+  const [lastRoundAt, setLastRoundAt] = React.useState<number | null>(null);
   const [nonce, setNonce] = React.useState(0);
 
   const refresh = React.useCallback(() => setNonce((n) => n + 1), []);
@@ -154,16 +158,21 @@ export function useOnchainRounds(active: boolean) {
       try {
         const counters = await Promise.all(
           GAMES.map((g) =>
-            client.readContract({ address: g.address, abi: g.abi, functionName: "roundCounter" }).catch(() => 0n),
+            client.readContract({ address: g.address, abi: g.abi, functionName: "roundCounter" }).catch(() => null),
           ),
         );
+        // every read failed → RPC problem, not "no rounds"; keep last known state
+        if (counters.every((c) => c == null)) return;
 
         const calls: Array<{ game: GameDef; roundId: number }> = [];
         GAMES.forEach((g, i) => {
           const rc = Number(counters[i] ?? 0n);
           for (let id = Math.max(1, rc - WINDOW + 1); id <= rc; id++) calls.push({ game: g, roundId: id });
         });
-        if (calls.length === 0) return;
+        if (calls.length === 0) {
+          if (alive) setLoaded(true);
+          return;
+        }
 
         const results = await client.multicall({
           allowFailure: true,
@@ -194,6 +203,8 @@ export function useOnchainRounds(active: boolean) {
         setLive(rounds.filter((r) => r.status !== "settled" && r.settleAt > now - 20_000));
 
         setHistory(rounds.filter((r) => r.status === "settled").sort((a, b) => b.lockAt - a.lockAt));
+        setLastRoundAt(rounds.length > 0 ? rounds[rounds.length - 1].lockAt : null);
+        setLoaded(true);
       } catch { /* rpc hiccup — keep last known state */ }
     };
 
@@ -202,7 +213,7 @@ export function useOnchainRounds(active: boolean) {
     return () => { alive = false; clearInterval(id); };
   }, [active, client, nonce]);
 
-  return { live, history, refresh };
+  return { live, history, refresh, loaded, lastRoundAt };
 }
 
 /** Live chain head block number. */

@@ -1,7 +1,7 @@
 import { http } from "wagmi";
 import { defineChain } from "viem";
 import { getDefaultConfig } from "@rainbow-me/rainbowkit";
-import { CHAIN_ID, CHAIN_NAME, RPC_URL, EXPLORER_URL, NATIVE_CURRENCY } from "./config";
+import { CHAIN_ID, CHAIN_NAME, RPC_URL, EXPLORER_URL, NATIVE_CURRENCY, WALLETCONNECT_PROJECT_ID } from "./config";
 
 export const giwaSepolia = defineChain({
   id: CHAIN_ID,
@@ -23,7 +23,7 @@ export const EXPLORER = giwaSepolia.blockExplorers.default.url;
 
 export const wagmiConfig = getDefaultConfig({
   appName: "BetsOnBlock",
-  projectId: "betsonblock-giwa",
+  projectId: WALLETCONNECT_PROJECT_ID,
   chains: [giwaSepolia],
   transports: { [giwaSepolia.id]: http() },
   ssr: false,
