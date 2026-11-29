@@ -18,7 +18,7 @@ export default function AboutModal({ onOpen }: { onOpen?: () => void }) {
         border: "2px solid #0f172a",
         borderRadius: 10, padding: "8px 14px",
         fontWeight: 800, fontSize: 13, cursor: "pointer",
-        fontFamily: "'Space Grotesk',system-ui,sans-serif",
+        fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
         boxShadow: "3px 3px 0 0 rgba(15,23,42,.9)",
         letterSpacing: ".04em", textTransform: "uppercase",
       }}

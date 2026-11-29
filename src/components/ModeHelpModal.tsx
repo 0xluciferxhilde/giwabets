@@ -137,7 +137,7 @@ export default function ModeHelpModal({ modeId, onClose }: { modeId: ModeId; onC
         style={{
           width: "min(440px,100%)", background: "var(--nb-surface)", border: "4px solid var(--nb-border)",
           borderRadius: 16, boxShadow: "8px 8px 0 0 var(--nb-shadow-2)",
-          padding: 22, fontFamily: "'Space Grotesk',system-ui,sans-serif",
+          padding: 22, fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
           color: "var(--nb-ink)", position: "relative",
         }}
       >

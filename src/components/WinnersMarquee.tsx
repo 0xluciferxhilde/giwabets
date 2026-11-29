@@ -43,7 +43,7 @@ export default function WinnersMarquee() {
       background: "#0a0a0a", color: "#fff", height: 36, width: "100%",
       overflow: "hidden", borderBottom: "3px solid #000",
       display: "flex", alignItems: "center", position: "relative",
-      fontFamily: "'Space Grotesk',system-ui,sans-serif", fontSize: 13, fontWeight: 600,
+      fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif", fontSize: 13, fontWeight: 600,
     }}>
       <style>{`
         @keyframes bob-marquee {

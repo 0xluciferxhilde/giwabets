@@ -286,7 +286,7 @@ export default function RoundCard({
               style={{
                 margin: "12px 0", padding: "16px 14px", borderRadius: 12,
                 background: "rgba(253,224,71,.92)", color: "#0a0a0a",
-                fontWeight: 900, fontFamily: "'Space Grotesk',system-ui,sans-serif",
+                fontWeight: 900, fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
                 textAlign: "center",
               }}>
               <div style={{ fontSize: 11, letterSpacing: ".22em" }}>

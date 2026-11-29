@@ -10,7 +10,7 @@ export default function HeaderStats({ totalBets = 0 }: { totalBets?: number }) {
           display: "inline-flex", alignItems: "center", gap: 10,
           background: "var(--nb-stat-bg)", color: "var(--nb-ink)", border: "3px solid var(--nb-border)",
           borderRadius: 12, padding: "12px 20px", fontWeight: 900,
-          fontFamily: "'Space Grotesk',system-ui,sans-serif",
+          fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
           letterSpacing: ".04em", textTransform: "uppercase",
           boxShadow: "5px 5px 0 0 var(--nb-shadow-2)",
           lineHeight: 1,

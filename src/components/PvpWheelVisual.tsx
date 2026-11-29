@@ -651,7 +651,7 @@ export default function PvpWheelVisual({
           })}
           <div style={{
             position: "relative", zIndex: 2, textAlign: "center",
-            fontFamily: "'Space Grotesk', system-ui, sans-serif",
+            fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
           }}>
             <div style={{
               fontSize: "clamp(36px, 7vw, 88px)", fontWeight: 900,
