@@ -6,7 +6,7 @@ import { useOnchainRounds } from "../lib/chain";
 import { MODE_MAP, signals as deriveSignals, TX_LINE, GAS_LINE, type ModeId } from "../lib/modes";
 
 const EXPLANATIONS: Record<ModeId, string> = {
-  coinflip: "Block hash last digit — EVEN (0,2,4,6,8) or ODD (1,3,5,7,9,a,b,c,d,e,f).",
+  coinflip: "Block hash last digit – EVEN (0,2,4,6,8) or ODD (1,3,5,7,9,a,b,c,d,e,f).",
   hilo: "Last hex digit LOW (0-7) or HIGH (8-f).",
   digit: "Guess the exact last hex digit of the block hash (0-f). Winners share the pool.",
   number: "Guess hash mod 100 (0-99). Winners share the pool.",
@@ -21,7 +21,7 @@ type Stats = { lines: string[]; suggestion?: string };
 function computeStats(mode: ModeId, history: RoundView[]): Stats {
   const blocks = history.map((r) => r.result?.block || r.targetBlock).filter(Boolean) as any[];
   const total = blocks.length;
-  if (total === 0) return { lines: ["No ended rounds yet — stats will appear soon."] };
+  if (total === 0) return { lines: ["No ended rounds yet – stats will appear soon."] };
 
   const sigs = blocks.map(deriveSignals);
 

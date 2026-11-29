@@ -571,7 +571,7 @@ export default function PvpWheelVisual({
               <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                 POOL <Coin size={14} /> <b style={{ color: "#0f172a" }}>{pot.toFixed(3)}</b>
               </span>
-              <span>ROUND <b style={{ color: "#0f172a" }}>#{roundId ?? "—"}</b></span>
+              <span>ROUND <b style={{ color: "#0f172a" }}>#{roundId ?? "–"}</b></span>
               {(isCooldown || cdSecs > 0) && !animating && (
                 <span style={{ color: "#0f172a", fontWeight: 800 }}>NEXT IN {cdSecs}s</span>
               )}

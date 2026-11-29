@@ -385,7 +385,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
       if (prev !== "cooldown") loadHistory(status.round_id ?? prevRoundRef.current);
     } else if (prev === "cooldown" && status.status === "open") {
       setCooldownSeconds(0);
-      setToast(`🎲 Round #${status.round_id} Started — Place Your Bets!`);
+      setToast(`🎲 Round #${status.round_id} Started – Place Your Bets!`);
       setTimeout(() => setToast(null), 3500);
     }
     prevStatusRef.current = status.status;
@@ -595,7 +595,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
           }}>
             <div className="side-head" style={{ fontSize: 12, marginBottom: 0 }}>
               <Shield size={13} style={{ verticalAlign: "middle", marginRight: 6, color: "#7c5cff" }} />
-              Drand · <span style={{ color: "#7c5cff" }}>Target</span> · #{status?.drand_target_round ?? "—"} · Round <span style={{ color: "#0f172a" }}>#{status?.round_id ?? "—"}</span>
+              Drand · <span style={{ color: "#7c5cff" }}>Target</span> · #{status?.drand_target_round ?? "–"} · Round <span style={{ color: "#0f172a" }}>#{status?.round_id ?? "–"}</span>
             </div>
             {status?.drand_verify_url && (
               <a href={status.drand_verify_url} target="_blank" rel="noreferrer"
@@ -626,7 +626,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
           {/* BET PANEL */}
           <BetPanel
             roundId={status?.round_id ?? null}
-            statusLabel={isOpen ? "Mining Open" : isLocked ? "Verifying" : isCooldown ? "Resolving" : "—"}
+            statusLabel={isOpen ? "Mining Open" : isLocked ? "Verifying" : isCooldown ? "Resolving" : "–"}
             isOpen={isOpen}
             isLocked={isLocked}
             isCooldown={isCooldown}
@@ -712,7 +712,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
               How this round resolved
             </h3>
             <p className="sub">
-              Round #{verifyModal.round_id} — every step below is derived only from public Drand randomness, so you can re-run it yourself.
+              Round #{verifyModal.round_id} – every step below is derived only from public Drand randomness, so you can re-run it yourself.
             </p>
 
             {verifyModal.loading && <div className="empty">Loading round #{verifyModal.round_id}…</div>}
@@ -721,7 +721,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
             {verifyModal.data && (() => {
               const d = verifyModal.data!;
               const rand = (d.drand_randomness || "").replace(/^0x/, "");
-              let bigStr = "—", remStr = "—";
+              let bigStr = "–", remStr = "–";
               try {
                 if (rand) {
                   const big = BigInt("0x" + rand);
@@ -738,7 +738,7 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
                     name="PVP Tiles"
                     result={`Tile ${tile}`}
                     steps={[
-                      [`Drand randomness (round #${d.drand_target_round ?? "—"})`, shortHex || "—"],
+                      [`Drand randomness (round #${d.drand_target_round ?? "–"})`, shortHex || "–"],
                       ["Convert hex → BigInt", shortBig],
                       ["BigInt % 30 (get 0-29)", remStr],
                       ["Add 1 (tiles are 1-30)", `${remStr} + 1 = ${tile}`],
