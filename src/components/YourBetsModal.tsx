@@ -1,5 +1,6 @@
 import { usePublicClient } from "wagmi";
-import { useWalletBets } from "../lib/chain";
+import type { WalletBet, BetHistory } from "../lib/chain";
+import { BLOCK_MS } from "../lib/config";
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, Search, ExternalLink } from "lucide-react";
@@ -31,6 +32,7 @@ type LiveGroup = {
   roundId: number;
   estBlock: number | null;
   isLocked: boolean;
+  overdue: boolean;
   bets: LiveBet[];
 };
 type EndedGroup = {
@@ -123,10 +125,10 @@ function ScopeAnim() {
 }
 
 export default function YourBetsModal({
-  address, rounds, head, onClose,
+  bets, history, rounds, head, onClose,
 }: {
-  address: string | null;
-  liveBets?: LiveBet[];
+  bets: WalletBet[];
+  history: BetHistory;
   rounds: Array<{ id: number; lockAt: number; settleAt: number }>;
   head: number | null;
   onClose: () => void;
@@ -138,8 +140,12 @@ export default function YourBetsModal({
   const [verifyCache, setVerifyCache] = React.useState<Record<number, any>>({});
   const client = usePublicClient();
 
-  // one on-chain read feeds both tabs; `settled` decides where a bet renders
-  const { bets: chainBets } = useWalletBets(address);
+  // one on-chain read (App's useWalletBets) feeds both tabs; `settled` decides where a bet renders
+  const chainBets = bets;
+  const overdueRounds = React.useMemo(
+    () => new Set(chainBets.filter((b) => !b.settled && b.overdue).map((b) => b.roundKey)),
+    [chainBets],
+  );
 
   const liveBets: LiveBet[] = React.useMemo(
     () =>
@@ -166,6 +172,7 @@ export default function YourBetsModal({
           pick: b.pick,
           stake: b.stake,
           win: b.win,
+          refund: b.refund,
           payout: b.payout,
           settledAt: b.settledAt,
         })),
@@ -200,10 +207,10 @@ export default function YourBetsModal({
       const r = rounds.find((x) => x.id === roundId);
       const msToSettle = r ? Math.max(0, r.settleAt - Date.now()) : 0;
       const msToLock = r ? Math.max(0, r.lockAt - Date.now()) : 0;
-      const estBlock = head != null && r ? head + Math.round(msToSettle / 200) : null;
-      return { roundId, estBlock, isLocked: msToLock <= 0, bets };
+      const estBlock = head != null && r ? head + Math.round(msToSettle / BLOCK_MS) : null;
+      return { roundId, estBlock, isLocked: msToLock <= 0, overdue: overdueRounds.has(roundId), bets };
     });
-  }, [liveBets, rounds, head]);
+  }, [liveBets, rounds, head, overdueRounds]);
 
   // group ended bets per block
   const endedGroups: EndedGroup[] = React.useMemo(() => {
@@ -217,7 +224,7 @@ export default function YourBetsModal({
       .sort((a, b) => b[0] - a[0])
       .map(([block, bets]) => {
         const totalStake = bets.reduce((s, b) => s + b.stake, 0);
-        const totalPayout = bets.reduce((s, b) => s + (b.win ? b.payout : 0), 0);
+        const totalPayout = bets.reduce((s, b) => s + b.payout, 0);
         return { block, bets, totalStake, totalPayout, net: totalPayout - totalStake };
       });
   }, [ended]);
@@ -265,14 +272,14 @@ export default function YourBetsModal({
         {/* cards */}
         {tab === "live" ? (
           liveGroups.length === 0 ? (
-            <EmptyState text="No live bets. Place a bet on an open round." />
+            <EmptyState text={history.loaded ? "No live bets. Place a bet on an open round." : "Loading your bets from GIWA Sepolia…"} />
           ) : (
             <div style={cardGrid}>
               {liveGroups.map((g) => (
                 <BetCard
                   key={`live-${g.roundId}`}
                   blockKey={`live-${g.roundId}`}
-                  blockLabel={g.estBlock != null ? `#${g.estBlock.toLocaleString()} ~` : "#…"}
+                  blockLabel={g.overdue ? "Pending" : g.estBlock != null ? `#${g.estBlock.toLocaleString()} ~` : "#…"}
                   highlightOrange={g.isLocked}
                   badgeKind="live"
                   betsByMode={Object.fromEntries(g.bets.map((b) => [b.mode, b]))}
@@ -284,7 +291,7 @@ export default function YourBetsModal({
           )
         ) : (
           endedGroups.length === 0 ? (
-            <EmptyState text="No settled bets yet." />
+            <EmptyState text={!history.loaded ? "Loading your bets from GIWA Sepolia…" : history.scanning ? "Looking through older blocks for your bets…" : "No settled bets yet."} />
           ) : (() => {
             const totalPages = Math.max(1, Math.ceil(endedGroups.length / ENDED_PER_PAGE));
             const safePage = Math.min(endedPage, totalPages);
@@ -297,12 +304,12 @@ export default function YourBetsModal({
                     const hasWin = g.bets.some((b) => b.win);
                     const hasRefund = g.bets.some((b) => !b.win && (b.refund || b.payout > 0));
                     const kind: "win" | "loss" | "refund" =
-                      hasWin ? (g.net >= 0 ? "win" : "loss")
+                      hasWin ? "win"
                       : hasRefund && !g.bets.some((b) => betKind(b) === "loss") ? "refund"
                       : "loss";
                     const isPos = kind === "win" || (kind === "refund" && g.totalPayout > 0);
-                    const sign = kind === "win" ? (g.net >= 0 ? "+" : "-") : kind === "refund" ? "↩ " : "-";
-                    const amt = kind === "refund" ? g.totalPayout : Math.abs(g.net);
+                    const sign = kind === "win" ? "+" : kind === "refund" ? "+" : "-";
+                    const amt = kind === "loss" ? g.totalStake - g.totalPayout : g.totalPayout;
                     const footerBg = kind === "win" ? "#22c55e" : kind === "refund" ? "#f59e0b" : "#ef4444";
                     return (
                       <BetCard
@@ -355,6 +362,15 @@ export default function YourBetsModal({
           })()
         )}
 
+        {/* history scan progress (older bets keep arriving while this shows) */}
+        {(history.scanning || history.error) && (
+          <div style={{ textAlign: "center", marginTop: 16, fontSize: 12, fontWeight: 700, color: "var(--nb-muted)" }}>
+            {history.error
+              ? "Couldn't reach the GIWA RPC for some blocks. Retrying automatically…"
+              : "Still loading your older bets…"}
+          </div>
+        )}
+
         {/* detail popup */}
         <AnimatePresence>
           {detail && (
@@ -399,7 +415,7 @@ function BetCard({
     badgeKind === "live"
       ? <div style={priceBadge("live")}><div style={{ fontSize: 11 }}>LIVE</div><div style={{ fontSize: 10, opacity: .9 }}>~ est</div></div>
       : <div style={priceBadge(badgeKind)}>
-          <div style={{ fontSize: 11 }}>{badgeKind === "win" ? "WIN" : badgeKind === "refund" ? "REFUND ↩" : "LOSS"}</div>
+          <div style={{ fontSize: 11 }}>{badgeKind === "win" ? "WIN" : badgeKind === "refund" ? "REFUND" : "LOSS"}</div>
           <div style={{ fontSize: 11, marginTop: 2 }}>{badgeValue}</div>
         </div>;
   const ptsPill = (label: string, bonus?: boolean): React.CSSProperties => ({
@@ -496,7 +512,7 @@ function ModeDetail({
           const k = betKind(bet);
           const color = k === "win" ? "var(--nb-green)" : k === "refund" ? "var(--nb-amber)" : "var(--nb-red)";
           const node = k === "win" ? <>WIN +<Coin size={13} />{bet.payout.toFixed(4)}</>
-            : k === "refund" ? <>REFUND ↩ <Coin size={13} />{bet.payout.toFixed(4)}</>
+            : k === "refund" ? <>REFUND +<Coin size={13} />{bet.payout.toFixed(4)}</>
             : <>LOSS -<Coin size={13} />{bet.stake.toFixed(4)}</>;
           return <Row k="Result" v={node} color={color} />;
         })()}

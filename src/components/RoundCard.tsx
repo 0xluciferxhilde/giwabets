@@ -4,6 +4,7 @@ import { Shield, Flame, Zap, ChevronLeft, ArrowUpRight, Blocks, Sparkles, HelpCi
 import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { type RoundView } from "../lib/api";
 import { GAME_BY_MODE, STAKE_WEI } from "../lib/contracts";
+import { BLOCK_MS } from "../lib/config";
 import { MODES, HEX, signals, type ModeMeta, type ModeId } from "../lib/modes";
 import Coin from "./Coin";
 import ModeHelpModal from "./ModeHelpModal";
@@ -160,7 +161,7 @@ export default function RoundCard({
       stake: BET,
       roundId: round.id,
       refId: `GB-${round.id}-${last4}-${ts4}`,
-      blockNumber: head != null ? head + Math.round(msToSettle / 200) : null,
+      blockNumber: head != null ? head + Math.round(msToSettle / BLOCK_MS) : null,
       roundSettled: false,
     });
     setPendingTx(undefined);
@@ -274,7 +275,7 @@ export default function RoundCard({
                 fontSize: 14, fontWeight: 700,
                 color: "#00e5ff",
                 textShadow: "0 0 12px rgba(0,229,255,.45)",
-              }}>#{(head + Math.round(msToSettle / 200)).toLocaleString()} <span style={{ opacity: .6, color: "#00e5ff" }}>~</span></span>
+              }}>#{(head + Math.round(msToSettle / BLOCK_MS)).toLocaleString()} <span style={{ opacity: .6, color: "#00e5ff" }}>~</span></span>
             </div>
           )}
 
@@ -381,7 +382,7 @@ export default function RoundCard({
                     else setPick("");
                     setNum("");
                     if (m.kind === "perfectblock" && head != null) {
-                      const est = head + Math.round(Math.max(0, round.settleAt - Date.now()) / 200);
+                      const est = head + Math.round(Math.max(0, round.settleAt - Date.now()) / BLOCK_MS);
                       const s = String(est);
                       setPbPrefix(s.length > 3 ? s.slice(0, -3) : "");
                     } else {
@@ -439,7 +440,7 @@ export default function RoundCard({
                   totalMs={isOpen ? (round.lockAt - round.openAt) : (round.settleAt - round.lockAt)}
                   players={round.players}
                   pot={totalPot}
-                  estBlock={head != null ? head + Math.round(msToSettle / 200) : null}
+                  estBlock={head != null ? head + Math.round(msToSettle / BLOCK_MS) : null}
                   locked={isLocked}
                   settled={settled}
                   winnerIndex={settled && round.result ? Math.floor((Number(BigInt(round.result.block.hash) % 60n))) : null}

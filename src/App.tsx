@@ -73,7 +73,7 @@ export default function App() {
 
   // wallet bets are read from the contracts — never from component memory,
   // so they survive a page refresh and split live/ended on one `settled` flag.
-  const { bets: walletBets, refetch: refetchBets } = useWalletBets(addr);
+  const { bets: walletBets, refetch: refetchBets, history: betHistory } = useWalletBets(addr);
   const liveBets: LiveBet[] = React.useMemo(
     () =>
       walletBets
@@ -331,8 +331,8 @@ export default function App() {
       {pfBlock != null && <ProvablyFair block={pfBlock} onClose={() => setPfBlock(null)} />}
       {showYourBets && (
         <YourBetsModal
-          address={addr}
-          liveBets={liveBets}
+          bets={walletBets}
+          history={betHistory}
           rounds={rounds.map((r) => ({ id: r.id, lockAt: r.lockAt, settleAt: r.settleAt }))}
           head={head}
           onClose={() => setShowYourBets(false)}

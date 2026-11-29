@@ -16,6 +16,9 @@ export const CHAIN_NAME = "GIWA Sepolia";
 export const RPC_URL = "https://sepolia-rpc.giwa.io";
 export const EXPLORER_URL = "https://sepolia-explorer.giwa.io";
 export const NATIVE_CURRENCY = { name: "ETH", symbol: "ETH", decimals: 18 } as const;
+/** GIWA Sepolia makes one block per second (measured over 86,400 blocks); used to
+ *  estimate the block number a round will settle on. */
+export const BLOCK_MS = 1000;
 
 /** House wallet that collects stakes and pays winners. */
 export const HOUSE_ADDRESS = "0x809be5c77b5167C1C189FC5F658CC97C2c4A1811";
