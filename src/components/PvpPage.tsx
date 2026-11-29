@@ -579,11 +579,11 @@ export default function PvpPage({ onBack, onAbout }: { onBack: () => void; onAbo
     : 0;
 
   return (
-    <div className="app zone-mode" style={{ minHeight: "100vh", background: "#f3f4f6", backgroundImage: "linear-gradient(rgba(15,23,42,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(15,23,42,.06) 1px,transparent 1px)", backgroundSize: "32px 32px" }}>
+    <div className="app zone-mode nb-light" style={{ minHeight: "100vh", background: "#f3f4f6", backgroundImage: "linear-gradient(rgba(15,23,42,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(15,23,42,.06) 1px,transparent 1px)", backgroundSize: "32px 32px" }}>
       <style>{`@keyframes pvpSpinIn { from { transform: rotate(-360deg); } to { transform: rotate(0); } }`}</style>
       <div className="topbar">
         <div className="logo" style={{ cursor: "pointer" }} onClick={onBack}>
-          <img src="/logo.png" alt="" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
+          <img className="brand-logo" src="/logo.png" alt="" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
           <div><h1>Bets<b>On</b>Block</h1></div>
         </div>
         <div className="pvp-topbar-mid" style={{ flex: 1, display: "flex", justifyContent: "center", padding: "0 16px" }}>

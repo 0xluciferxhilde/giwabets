@@ -48,11 +48,11 @@ export default function BetToast({
             right: 20,
             bottom: 20,
             width: "min(340px, calc(100vw - 24px))",
-            background: data.kind === "success" ? "#f0fdf4" : "#fef2f2",
-            color: "#0a0a0a",
-            border: `3px solid #000`,
+            background: data.kind === "success" ? "var(--nb-toast-ok)" : "var(--nb-toast-err)",
+            color: "var(--nb-ink)",
+            border: "3px solid var(--nb-border)",
             borderRadius: 14,
-            boxShadow: "5px 5px 0 0 rgba(0,0,0,.9)",
+            boxShadow: "5px 5px 0 0 var(--nb-shadow-2)",
             overflow: "hidden",
             fontFamily: "'Space Grotesk',system-ui,sans-serif",
           }}
@@ -103,7 +103,7 @@ function SuccessBody({
         aria-label="Close"
         style={{
           position: "absolute", top: 6, right: 6, background: "transparent",
-          border: 0, color: "#0a0a0a", cursor: "pointer", padding: 4,
+          border: 0, color: "var(--nb-ink)", cursor: "pointer", padding: 4,
         }}
       ><X size={15} /></button>
 
@@ -111,7 +111,7 @@ function SuccessBody({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10, paddingRight: 18 }}>
         <span style={{
           fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: 13,
-          color: "#0a0a0a",
+          color: "var(--nb-ink)",
         }}>
           #{data.blockNumber ? data.blockNumber.toLocaleString() : "—"}
         </span>
@@ -119,7 +119,7 @@ function SuccessBody({
           display: "inline-flex", alignItems: "center", gap: 4,
           background: "#16a34a", color: "#fff",
           fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: 11,
-          padding: "4px 10px", borderRadius: 999, border: "2px solid #000",
+          padding: "4px 10px", borderRadius: 999, border: "2px solid var(--nb-border)",
         }}>
           PLACED −{data.stake.toFixed(4)}
         </span>
@@ -128,8 +128,8 @@ function SuccessBody({
       {/* Modes checklist */}
       <div style={{
         display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5,
-        padding: 8, background: "#fff",
-        border: "2px solid #000", borderRadius: 10, marginBottom: 10,
+        padding: 8, background: "var(--nb-surface)",
+        border: "2px solid var(--nb-border)", borderRadius: 10, marginBottom: 10,
       }}>
         {MODES.map((m) => {
           const on = checkedModes.has(m.id);
@@ -137,14 +137,14 @@ function SuccessBody({
             <div key={m.id} style={{
               display: "inline-flex", alignItems: "center", gap: 5,
               fontSize: 10.5, fontWeight: 700,
-              color: on ? "#fff" : "#6b7280",
+              color: on ? "#fff" : "var(--nb-muted)",
               background: on ? "#3b82f6" : "transparent",
               padding: "4px 6px", borderRadius: 6,
-              border: on ? "1.5px solid #000" : "1.5px solid transparent",
+              border: on ? "1.5px solid var(--nb-border)" : "1.5px solid transparent",
             }}>
               <span style={{
                 width: 12, height: 12, borderRadius: 3,
-                border: "1.5px solid " + (on ? "#000" : "#9ca3af"),
+                border: "1.5px solid " + (on ? "var(--nb-border)" : "var(--nb-faint)"),
                 background: on ? "#fff" : "transparent",
                 display: "inline-grid", placeItems: "center", flexShrink: 0,
               }}>
@@ -163,10 +163,10 @@ function SuccessBody({
           style={{
             width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
             background: "#16a34a", color: "#fff",
-            border: "2px solid #000", borderRadius: 9,
+            border: "2px solid var(--nb-border)", borderRadius: 9,
             padding: "8px 12px", fontWeight: 900, fontSize: 12,
             letterSpacing: ".06em", textTransform: "uppercase",
-            boxShadow: "3px 3px 0 0 #000", cursor: "pointer",
+            boxShadow: "3px 3px 0 0 var(--nb-shadow)", cursor: "pointer",
             fontFamily: "inherit",
           }}
         >
@@ -181,7 +181,7 @@ function SuccessBody({
         )}
       </div>
 
-      <div style={{ marginTop: 8, fontSize: 10, color: "#6b7280", fontFamily: "'JetBrains Mono',monospace", textAlign: "center" }}>
+      <div style={{ marginTop: 8, fontSize: 10, color: "var(--nb-muted)", fontFamily: "'JetBrains Mono',monospace", textAlign: "center" }}>
         {data.refId}
       </div>
     </div>
@@ -196,13 +196,13 @@ function ErrorBody({ data, onClose }: { data: Extract<BetToastData, { kind: "err
         aria-label="Close"
         style={{
           position: "absolute", top: 6, right: 6, background: "transparent",
-          border: 0, color: "#0a0a0a", cursor: "pointer", padding: 4,
+          border: 0, color: "var(--nb-ink)", cursor: "pointer", padding: 4,
         }}
       ><X size={15} /></button>
-      <div style={{ fontWeight: 900, fontSize: 14, marginBottom: 6, color: "#7f1d1d" }}>
+      <div style={{ fontWeight: 900, fontSize: 14, marginBottom: 6, color: "var(--nb-err-ink)" }}>
         ❌ Bet Failed
       </div>
-      <div style={{ fontSize: 12.5, color: "#7f1d1d" }}>{data.message}</div>
+      <div style={{ fontSize: 12.5, color: "var(--nb-err-ink)" }}>{data.message}</div>
       <Coin size={0} />
     </div>
   );

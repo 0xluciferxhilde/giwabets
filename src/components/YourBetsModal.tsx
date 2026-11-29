@@ -48,38 +48,38 @@ const wrap: React.CSSProperties = {
   background: "rgba(0,0,0,.55)", backdropFilter: "blur(6px)", padding: 16,
 };
 const panel: React.CSSProperties = {
-  background: "#f5f5f5", color: "#0a0a0a", borderRadius: 18, border: "4px solid #000",
-  boxShadow: "10px 10px 0 0 rgba(0,0,0,.9)",
+  background: "var(--nb-page)", color: "var(--nb-ink)", borderRadius: 18, border: "4px solid var(--nb-border)",
+  boxShadow: "10px 10px 0 0 var(--nb-shadow-2)",
   width: "min(980px,100%)", maxHeight: "92vh", overflow: "auto",
   padding: "28px 26px", fontFamily: "'Space Grotesk',system-ui,sans-serif",
-  backgroundImage: "linear-gradient(rgba(0,0,0,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.04) 1px,transparent 1px)",
+  backgroundImage: "linear-gradient(var(--nb-grid-soft) 1px,transparent 1px),linear-gradient(90deg,var(--nb-grid-soft) 1px,transparent 1px)",
   backgroundSize: "22px 22px",
 };
 const titleBox: React.CSSProperties = {
-  display: "inline-block", background: "#fff", border: "4px solid #000",
+  display: "inline-block", background: "var(--nb-surface)", border: "4px solid var(--nb-border)",
   borderRadius: 14, padding: "14px 28px",
-  boxShadow: "8px 8px 0 0 rgba(0,0,0,.9)", fontWeight: 900,
-  fontSize: "clamp(28px,4vw,42px)", letterSpacing: "-.02em", color: "#0f172a",
+  boxShadow: "8px 8px 0 0 var(--nb-shadow-2)", fontWeight: 900,
+  fontSize: "clamp(28px,4vw,42px)", letterSpacing: "-.02em", color: "var(--nb-title-ink)",
 };
 const toggleWrap: React.CSSProperties = {
   display: "flex", alignItems: "center", justifyContent: "center", gap: 14, margin: "22px 0 26px",
 };
 const toggleBtn = (on: boolean): React.CSSProperties => ({
-  fontWeight: on ? 900 : 600, color: on ? "#000" : "#6b7280", cursor: "pointer",
+  fontWeight: on ? 900 : 600, color: on ? "var(--nb-ink-strong)" : "var(--nb-muted)", cursor: "pointer",
   background: "none", border: 0, fontSize: 15, fontFamily: "inherit",
 });
 const toggleTrack: React.CSSProperties = {
-  width: 64, height: 32, background: "#e5e7eb", borderRadius: 999,
-  border: "2px solid #000", boxShadow: "2px 2px 0 0 rgba(0,0,0,.9)",
+  width: 64, height: 32, background: "var(--nb-chip)", borderRadius: 999,
+  border: "2px solid var(--nb-border)", boxShadow: "2px 2px 0 0 var(--nb-shadow-2)",
   padding: 3, cursor: "pointer", display: "flex", alignItems: "center",
 };
 const cardGrid: React.CSSProperties = {
   display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 18,
 };
 const card = (highlight?: boolean): React.CSSProperties => ({
-  position: "relative", background: "#fff", border: "4px solid #000", borderRadius: 14,
+  position: "relative", background: "var(--nb-surface)", border: "4px solid var(--nb-border)", borderRadius: 14,
   padding: "22px 18px 18px",
-  boxShadow: highlight ? "10px 10px 0 0 #f97316" : "6px 6px 0 0 rgba(0,0,0,.9)",
+  boxShadow: highlight ? "10px 10px 0 0 #f97316" : "6px 6px 0 0 var(--nb-shadow-2)",
 });
 const blockTitle: React.CSSProperties = {
   fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: 22, letterSpacing: "-.01em",
@@ -87,21 +87,21 @@ const blockTitle: React.CSSProperties = {
 const priceBadge = (kind: "win" | "loss" | "refund" | "live"): React.CSSProperties => ({
   position: "absolute", top: -18, right: -10, width: 78, height: 78, borderRadius: "50%",
   background: kind === "win" || kind === "live" ? "#22c55e" : kind === "refund" ? "#f59e0b" : "#ef4444",
-  color: "#fff", border: "3px solid #000",
-  boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)",
+  color: "#fff", border: "3px solid var(--nb-border)",
+  boxShadow: "3px 3px 0 0 var(--nb-shadow-2)",
   display: "grid", placeItems: "center", textAlign: "center", lineHeight: 1, fontWeight: 900,
   fontFamily: "'JetBrains Mono',monospace",
 });
 const modeRow = (active: boolean): React.CSSProperties => ({
   display: "flex", alignItems: "center", gap: 8, width: "100%",
-  border: "2px solid #000", borderRadius: 10, padding: "9px 11px", marginTop: 8,
-  background: active ? "#3b82f6" : "#fff", color: active ? "#fff" : "#0a0a0a",
-  boxShadow: "2px 2px 0 0 rgba(0,0,0,.9)", cursor: "pointer", fontWeight: 700, fontSize: 13,
+  border: "2px solid var(--nb-border)", borderRadius: 10, padding: "9px 11px", marginTop: 8,
+  background: active ? "#3b82f6" : "var(--nb-surface)", color: active ? "#fff" : "var(--nb-ink)",
+  boxShadow: "2px 2px 0 0 var(--nb-shadow-2)", cursor: "pointer", fontWeight: 700, fontSize: 13,
   fontFamily: "inherit",
 });
 const checkBox = (active: boolean): React.CSSProperties => ({
   width: 20, height: 20, borderRadius: 5, display: "grid", placeItems: "center",
-  border: "2px solid #000", background: active ? "#fff" : "#e5e7eb", color: "#000",
+  border: "2px solid var(--nb-border)", background: active ? "#fff" : "var(--nb-chip)", color: "#000",
 });
 
 function ScopeAnim() {
@@ -116,7 +116,7 @@ function ScopeAnim() {
       </motion.div>
       <div style={{
         position: "absolute", bottom: 6, left: 0, right: 0, height: 6, borderRadius: 6,
-        background: "repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 16px)", opacity: .4,
+        background: "repeating-linear-gradient(90deg,var(--nb-ink) 0 8px,transparent 8px 16px)", opacity: .4,
       }} />
     </div>
   );
@@ -236,16 +236,16 @@ export default function YourBetsModal({
       >
         {/* close */}
         <button onClick={onClose} aria-label="Close"
-          style={{ position: "absolute", top: 18, right: 22, background: "#fff",
-            border: "3px solid #000", borderRadius: 10, padding: 8, cursor: "pointer",
-            boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)" }}>
+          style={{ position: "absolute", top: 18, right: 22, background: "var(--nb-surface)", color: "var(--nb-ink)",
+            border: "3px solid var(--nb-border)", borderRadius: 10, padding: 8, cursor: "pointer",
+            boxShadow: "3px 3px 0 0 var(--nb-shadow-2)" }}>
           <X size={18} />
         </button>
 
         {/* header */}
         <div style={{ textAlign: "center", marginBottom: 8 }}>
           <div style={titleBox}>YOUR BETS</div>
-          <div style={{ height: 6, background: "linear-gradient(90deg,#000,#666,#000)",
+          <div style={{ height: 6, background: "linear-gradient(90deg,var(--nb-ink-strong),var(--nb-muted),var(--nb-ink-strong))",
             borderRadius: 999, marginTop: 10, maxWidth: 480, marginLeft: "auto", marginRight: "auto" }} />
         </div>
 
@@ -256,7 +256,7 @@ export default function YourBetsModal({
             <motion.div
               animate={{ x: tab === "ended" ? 32 : 0 }}
               transition={{ type: "spring", stiffness: 500, damping: 30 }}
-              style={{ width: 22, height: 22, background: "#fff", borderRadius: "50%", border: "2px solid #000" }}
+              style={{ width: 22, height: 22, background: "#fff", borderRadius: "50%", border: "2px solid var(--nb-border)" }}
             />
           </div>
           <button style={toggleBtn(tab === "ended")} onClick={() => setTab("ended")}>Ended</button>
@@ -318,9 +318,9 @@ export default function YourBetsModal({
                           <a href={`${EXPLORER}/block/${g.block}`} target="_blank" rel="noreferrer"
                             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                               marginTop: 14, background: footerBg, color: "#fff",
-                              border: "3px solid #000", borderRadius: 10, padding: "10px 12px",
+                              border: "3px solid var(--nb-border)", borderRadius: 10, padding: "10px 12px",
                               fontWeight: 800, textDecoration: "none",
-                              boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)" }}>
+                              boxShadow: "3px 3px 0 0 var(--nb-shadow-2)" }}>
                             VERIFY <ExternalLink size={14} />
                           </a>
                         }
@@ -334,9 +334,9 @@ export default function YourBetsModal({
                     <button
                       onClick={() => setEndedPage((p) => Math.max(1, p - 1))}
                       disabled={safePage <= 1}
-                      style={{ background: "#fff", color: "#000", border: "3px solid #000",
+                      style={{ background: "var(--nb-surface)", color: "var(--nb-ink-strong)", border: "3px solid var(--nb-border)",
                         borderRadius: 10, padding: "8px 14px", fontWeight: 800, cursor: "pointer",
-                        boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)",
+                        boxShadow: "3px 3px 0 0 var(--nb-shadow-2)",
                         opacity: safePage <= 1 ? 0.4 : 1 }}>← Previous</button>
                     <span style={{ fontWeight: 800, fontFamily: "'JetBrains Mono',monospace" }}>
                       Page {safePage} / {totalPages}
@@ -344,9 +344,9 @@ export default function YourBetsModal({
                     <button
                       onClick={() => setEndedPage((p) => Math.min(totalPages, p + 1))}
                       disabled={safePage >= totalPages}
-                      style={{ background: "#fff", color: "#000", border: "3px solid #000",
+                      style={{ background: "var(--nb-surface)", color: "var(--nb-ink-strong)", border: "3px solid var(--nb-border)",
                         borderRadius: 10, padding: "8px 14px", fontWeight: 800, cursor: "pointer",
-                        boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)",
+                        boxShadow: "3px 3px 0 0 var(--nb-shadow-2)",
                         opacity: safePage >= totalPages ? 0.4 : 1 }}>Next →</button>
                   </div>
                 )}
@@ -374,8 +374,8 @@ export default function YourBetsModal({
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div style={{ background: "#fff", border: "3px dashed #000", borderRadius: 14,
-      padding: 40, textAlign: "center", fontWeight: 700, color: "#374151" }}>
+    <div style={{ background: "var(--nb-surface)", border: "3px dashed var(--nb-border)", borderRadius: 14,
+      padding: 40, textAlign: "center", fontWeight: 700, color: "var(--nb-ink-2)" }}>
       {text}
     </div>
   );
@@ -419,7 +419,7 @@ function BetCard({
   return (
     <div style={card(highlightOrange)}>
       {badge}
-      <div style={{ ...blockTitle, color: highlightOrange ? "#ea580c" : "#0a0a0a" }}>{blockLabel}</div>
+      <div style={{ ...blockTitle, color: highlightOrange ? "var(--nb-orange)" : "var(--nb-ink)" }}>{blockLabel}</div>
       {liveBadge}
       <div style={{ marginTop: 12 }}>
         {MODES.map((m) => {
@@ -494,7 +494,7 @@ function ModeDetail({
         <Row k="Stake" v={<><Coin size={13} /> {bet.stake.toFixed(4)}</>} mono />
         {(() => {
           const k = betKind(bet);
-          const color = k === "win" ? "#16a34a" : k === "refund" ? "#d97706" : "#dc2626";
+          const color = k === "win" ? "var(--nb-green)" : k === "refund" ? "var(--nb-amber)" : "var(--nb-red)";
           const node = k === "win" ? <>WIN +<Coin size={13} />{bet.payout.toFixed(4)}</>
             : k === "refund" ? <>REFUND ↩ <Coin size={13} />{bet.payout.toFixed(4)}</>
             : <>LOSS -<Coin size={13} />{bet.stake.toFixed(4)}</>;
@@ -514,14 +514,14 @@ function ModeDetail({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <div style={{ ...titleBox, fontSize: 22, padding: "8px 16px" }}>{title}</div>
-          <button onClick={onClose} style={{ background: "#fff", border: "3px solid #000", borderRadius: 10,
-            padding: 6, cursor: "pointer", boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)" }}>
+          <button onClick={onClose} style={{ background: "var(--nb-surface)", color: "var(--nb-ink)", border: "3px solid var(--nb-border)", borderRadius: 10,
+            padding: 6, cursor: "pointer", boxShadow: "3px 3px 0 0 var(--nb-shadow-2)" }}>
             <X size={16} />
           </button>
         </div>
-        {meta && <div style={{ fontSize: 13, color: "#374151", marginBottom: 12 }}>{meta.desc}</div>}
-        <div style={{ background: "#fff", border: "3px solid #000", borderRadius: 12, padding: 14,
-          boxShadow: "4px 4px 0 0 rgba(0,0,0,.9)" }}>
+        {meta && <div style={{ fontSize: 13, color: "var(--nb-ink-2)", marginBottom: 12 }}>{meta.desc}</div>}
+        <div style={{ background: "var(--nb-surface)", border: "3px solid var(--nb-border)", borderRadius: 12, padding: 14,
+          boxShadow: "4px 4px 0 0 var(--nb-shadow-2)" }}>
           {body}
         </div>
       </motion.div>
@@ -530,18 +530,18 @@ function ModeDetail({
 }
 
 function NoBet() {
-  return <div style={{ textAlign: "center", padding: "12px 0", fontWeight: 700, color: "#6b7280" }}>
+  return <div style={{ textAlign: "center", padding: "12px 0", fontWeight: 700, color: "var(--nb-muted)" }}>
     You did not bet on this mode.
   </div>;
 }
 function Row({ k, v, mono, small, color }: { k: string; v: React.ReactNode; mono?: boolean; small?: boolean; color?: string }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center",
-      gap: 12, padding: "8px 0", borderBottom: "1px dashed rgba(0,0,0,.15)" }}>
-      <span style={{ fontSize: 12, color: "#6b7280", textTransform: "uppercase", letterSpacing: ".08em", fontWeight: 700 }}>{k}</span>
+      gap: 12, padding: "8px 0", borderBottom: "1px dashed var(--nb-row-line)" }}>
+      <span style={{ fontSize: 12, color: "var(--nb-muted)", textTransform: "uppercase", letterSpacing: ".08em", fontWeight: 700 }}>{k}</span>
       <span style={{
         fontFamily: mono ? "'JetBrains Mono',monospace" : "inherit",
-        fontWeight: 800, fontSize: small ? 11 : 14, color: color || "#0a0a0a",
+        fontWeight: 800, fontSize: small ? 11 : 14, color: color || "var(--nb-ink)",
         wordBreak: "break-all", textAlign: "right", maxWidth: "65%",
       }}>{v}</span>
     </div>

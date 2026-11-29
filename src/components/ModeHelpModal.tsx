@@ -135,22 +135,22 @@ export default function ModeHelpModal({ modeId, onClose }: { modeId: ModeId; onC
         initial={{ scale: .9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "min(440px,100%)", background: "#fff", border: "4px solid #000",
-          borderRadius: 16, boxShadow: "8px 8px 0 0 rgba(0,0,0,.9)",
+          width: "min(440px,100%)", background: "var(--nb-surface)", border: "4px solid var(--nb-border)",
+          borderRadius: 16, boxShadow: "8px 8px 0 0 var(--nb-shadow-2)",
           padding: 22, fontFamily: "'Space Grotesk',system-ui,sans-serif",
-          color: "#0a0a0a", position: "relative",
+          color: "var(--nb-ink)", position: "relative",
         }}
       >
         <button
           onClick={onClose} aria-label="Close"
           style={{
-            position: "absolute", top: 10, right: 10, background: "#fff",
-            border: "3px solid #000", borderRadius: 10, padding: 6, cursor: "pointer",
-            boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)",
+            position: "absolute", top: 10, right: 10, background: "var(--nb-surface)", color: "var(--nb-ink)",
+            border: "3px solid var(--nb-border)", borderRadius: 10, padding: 6, cursor: "pointer",
+            boxShadow: "3px 3px 0 0 var(--nb-shadow-2)",
           }}
         ><X size={16} /></button>
 
-        <div style={{ fontSize: 11, letterSpacing: ".18em", color: "#6b7280", fontWeight: 800 }}>
+        <div style={{ fontSize: 11, letterSpacing: ".18em", color: "var(--nb-muted)", fontWeight: 800 }}>
           MODE HELP
         </div>
         <h3 style={{ fontSize: 22, fontWeight: 900, letterSpacing: "-.02em", margin: "4px 0 12px" }}>
@@ -158,19 +158,19 @@ export default function ModeHelpModal({ modeId, onClose }: { modeId: ModeId; onC
         </h3>
 
         <div style={{
-          background: "#f5f5f5", border: "2px solid #000", borderRadius: 10,
-          padding: 12, fontSize: 13, lineHeight: 1.55, color: "#374151",
-          boxShadow: "2px 2px 0 0 rgba(0,0,0,.9)", marginBottom: 14,
+          background: "var(--nb-surface-2)", border: "2px solid var(--nb-border)", borderRadius: 10,
+          padding: 12, fontSize: 13, lineHeight: 1.55, color: "var(--nb-ink-2)",
+          boxShadow: "2px 2px 0 0 var(--nb-shadow-2)", marginBottom: 14,
         }}>
           {EXPLANATIONS[modeId]}
         </div>
 
-        <div style={{ fontSize: 11, letterSpacing: ".14em", color: "#6b7280", fontWeight: 800, marginBottom: 6 }}>
+        <div style={{ fontSize: 11, letterSpacing: ".14em", color: "var(--nb-muted)", fontWeight: 800, marginBottom: 6 }}>
           HISTORY STATS
         </div>
         <div style={{
-          background: "#fff", border: "2px solid #000", borderRadius: 10, padding: 12,
-          boxShadow: "2px 2px 0 0 rgba(0,0,0,.9)", marginBottom: 14,
+          background: "var(--nb-surface)", border: "2px solid var(--nb-border)", borderRadius: 10, padding: 12,
+          boxShadow: "2px 2px 0 0 var(--nb-shadow-2)", marginBottom: 14,
           fontFamily: "'JetBrains Mono',monospace", fontSize: 12.5, lineHeight: 1.8,
         }}>
           {loading ? "Loading…" : stats.lines.map((l, i) => <div key={i}>{l}</div>)}
@@ -178,9 +178,9 @@ export default function ModeHelpModal({ modeId, onClose }: { modeId: ModeId; onC
 
         {stats.suggestion && (
           <div style={{
-            background: "#f97316", color: "#fff", border: "3px solid #000", borderRadius: 12,
+            background: "#f97316", color: "#fff", border: "3px solid var(--nb-border)", borderRadius: 12,
             padding: "12px 14px", fontWeight: 900, fontSize: 14,
-            boxShadow: "3px 3px 0 0 rgba(0,0,0,.9)",
+            boxShadow: "3px 3px 0 0 var(--nb-shadow-2)",
             display: "flex", alignItems: "center", gap: 8,
           }}>
             <Sparkles size={16} /> AI suggests: <span style={{ fontFamily: "'JetBrains Mono',monospace" }}>{stats.suggestion}</span> for this round

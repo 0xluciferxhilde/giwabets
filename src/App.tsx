@@ -17,6 +17,7 @@ import WinnersMarquee from "./components/WinnersMarquee";
 import HeaderStats from "./components/HeaderStats";
 import PvpPage from "./components/PvpPage";
 import AboutPage from "./components/AboutPage";
+import ThemeToggle from "./components/ThemeToggle";
 
 export default function App() {
   const initialView = (): "home" | "zone" | "pvp" | "about" => {
@@ -137,7 +138,7 @@ export default function App() {
         <div className="app zone-mode">
           <div className="topbar">
             <div className="logo">
-              <img src="/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
+              <img className="brand-logo" src="/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
               <div><h1>Giwa<b>Bets</b></h1></div>
             </div>
             <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: 10 }}>
@@ -146,6 +147,7 @@ export default function App() {
             <div className="top-right">
               <div className="live-head"><span className="pulse" /> Block <b className="mono" style={{ marginLeft: 4 }}>#{head?.toLocaleString() ?? "…"}</b></div>
               <button className="btn btn-primary btn-sm" onClick={() => goView("zone")}>Enter Zone</button>
+              <ThemeToggle />
             </div>
           </div>
           <Home onEnter={() => goView("zone")} />
@@ -162,7 +164,7 @@ export default function App() {
       <div className="app zone-mode">
         <div className="topbar">
           <div className="logo" style={{ cursor: "pointer" }} onClick={() => goView("home")}>
-            <img src="/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
+            <img className="brand-logo" src="/logo.png" alt="GiwaBets" width={36} height={36} style={{ borderRadius: 10, objectFit: "cover" }} />
             <div><h1>Giwa<b>Bets</b></h1></div>
           </div>
           <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: 10 }}>
@@ -171,12 +173,13 @@ export default function App() {
           <div className="top-right">
             <div className="live-head"><span className="pulse" /> Block <b className="mono" style={{ marginLeft: 4 }}>#{head?.toLocaleString() ?? "…"}</b></div>
             <WalletButton />
+            <ThemeToggle />
           </div>
         </div>
 
 
         <div className="ribbon">
-          <div className="item"><span className="k">Live Pot</span><span className="v" style={{ color: "#000", display: "inline-flex", alignItems: "center", gap: 6 }}><CoinImg /> {totalLiveStaked.toFixed(2)}</span></div>
+          <div className="item"><span className="k">Live Pot</span><span className="v" style={{ color: "var(--nb-ink-strong)", display: "inline-flex", alignItems: "center", gap: 6 }}><CoinImg /> {totalLiveStaked.toFixed(2)}</span></div>
           <div className="item"><span className="k">Players In Play</span><span className="v">{totalLivePlayers}</span></div>
           <div className="item"><span className="k">Active Rounds</span><span className="v">{rounds.length}</span></div>
           <div className="item"><span className="k">Bet Size</span><span className="v" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><CoinImg /> 0.01 ETH</span></div>
@@ -198,21 +201,21 @@ export default function App() {
                   onClick={() => setShowYourBets(true)}
                   style={{
                     display: "inline-flex", alignItems: "center", gap: 10,
-                    background: "#fff", color: "#0a0a0a", border: "3px solid #000",
+                    background: "var(--nb-surface)", color: "var(--nb-ink)", border: "3px solid var(--nb-border)",
                     borderRadius: 12, padding: "12px 20px", fontWeight: 900,
                     fontFamily: "'Space Grotesk',system-ui,sans-serif",
                     letterSpacing: ".04em", textTransform: "uppercase",
-                    boxShadow: "5px 5px 0 0 rgba(0,0,0,.9)", cursor: "pointer",
+                    boxShadow: "5px 5px 0 0 var(--nb-shadow-2)", cursor: "pointer",
                     transition: "transform .15s ease, box-shadow .15s ease",
                   }}
-                  onMouseDown={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translate(3px,3px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "2px 2px 0 0 rgba(0,0,0,.9)"; }}
-                  onMouseUp={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = "5px 5px 0 0 rgba(0,0,0,.9)"; }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = "5px 5px 0 0 rgba(0,0,0,.9)"; }}
+                  onMouseDown={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translate(3px,3px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "2px 2px 0 0 var(--nb-shadow-2)"; }}
+                  onMouseUp={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = "5px 5px 0 0 var(--nb-shadow-2)"; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = "5px 5px 0 0 var(--nb-shadow-2)"; }}
                 >
                   <Wallet2 size={16} /> Your Bets
                   {liveBets.length > 0 && (
                     <span style={{ background: "#3b82f6", color: "#fff", borderRadius: 999,
-                      padding: "2px 9px", fontSize: 12, border: "2px solid #000" }}>
+                      padding: "2px 9px", fontSize: 12, border: "2px solid var(--nb-border)" }}>
                       {liveBets.length}
                     </span>
                   )}

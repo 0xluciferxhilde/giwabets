@@ -1,10 +1,12 @@
 import React from "react";
 
-const URL = "https://raw.githubusercontent.com/wholt-dev/koko-s-creative-corner/main/ethereum-eth-logo.png";
+// served from /public so it can't break if someone else's GitHub repo disappears
+const URL = "/eth.png";
 
 export default function Coin({ size = 16, style }: { size?: number; style?: React.CSSProperties }) {
   return (
     <img
+      className="eth-coin"
       src={URL}
       alt="ETH"
       width={size}

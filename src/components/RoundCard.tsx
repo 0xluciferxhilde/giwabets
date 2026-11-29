@@ -241,17 +241,17 @@ export default function RoundCard({
           </div>
 
           <div className="pm-q">
-            <div className="pm-icon" style={{ background: "transparent", boxShadow: "none", padding: 0, overflow: "hidden" }}><img src="/logo.png" alt="" width={40} height={40} style={{ borderRadius: 10, objectFit: "cover", display: "block" }} /></div>
+            <div className="pm-icon" style={{ background: "transparent", boxShadow: "none", padding: 0, overflow: "hidden" }}><img className="brand-logo" src="/logo.png" alt="" width={40} height={40} style={{ borderRadius: 10, objectFit: "cover", display: "block" }} /></div>
             <h3 style={{ flex: 1 }}>{mode.desc}</h3>
             <button
               onClick={() => setHelpOpen(true)}
               aria-label="Mode help"
               title="What is this mode?"
               style={{
-                background: "#fff", border: "2px solid #000", borderRadius: 999,
+                background: "var(--nb-surface)", border: "2px solid var(--nb-border)", borderRadius: 999,
                 width: 28, height: 28, display: "grid", placeItems: "center",
-                cursor: "pointer", boxShadow: "2px 2px 0 0 #000", flexShrink: 0,
-                color: "#0a0a0a",
+                cursor: "pointer", boxShadow: "2px 2px 0 0 var(--nb-shadow)", flexShrink: 0,
+                color: "var(--nb-ink)",
               }}
             >
               <HelpCircle size={15} />
@@ -333,7 +333,7 @@ export default function RoundCard({
               <div className="pm-banks">
                 <div>
                   <p>Total Pool</p>
-                  <b style={{ color: "#000" }}><Coin size={14} /> {modePool.toFixed(2)} ETH</b>
+                  <b style={{ color: "var(--nb-ink-strong)" }}><Coin size={14} /> {modePool.toFixed(2)} ETH</b>
                 </div>
                 <div>
                   <p>Your Share</p>
@@ -355,7 +355,7 @@ export default function RoundCard({
               <div className="pm-banks">
                 <div>
                   <p>Total Pool</p>
-                  <b style={{ color: "#000" }}><Coin size={14} /> {modePool.toFixed(2)} ETH</b>
+                  <b style={{ color: "var(--nb-ink-strong)" }}><Coin size={14} /> {modePool.toFixed(2)} ETH</b>
                 </div>
                 <div>
                   <p>Your Share</p>
