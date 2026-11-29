@@ -7,7 +7,7 @@
 # atomic symlink rename, so visitors never see a half-written build.
 #
 # Usage (on the VPS, after merging to main on GitHub):
-#   bash /var/www/giwabets/deploy/deploy-vps.sh
+#   bash /var/www/giwabets-frontend/deploy/deploy-vps.sh
 #
 # Roll back to an older build:
 #   ls /var/www/giwabets-site/releases
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 main() {
-  local repo_dir="${REPO_DIR:-/var/www/giwabets}"
+  local repo_dir="${REPO_DIR:-/var/www/giwabets-frontend}"
   local site_dir="${SITE_DIR:-/var/www/giwabets-site}"
   local branch="${BRANCH:-main}"
   local keep="${KEEP:-3}"
@@ -30,6 +30,11 @@ main() {
     return 1
   fi
 
+  # only ever run git inside a checkout of this repo, never in another app's folder
+  [ -f "$repo_dir/deploy/Caddyfile.giwabets" ] || {
+    echo "$repo_dir is not a giwabets checkout; nothing changed (set REPO_DIR)" >&2
+    return 1
+  }
   cd "$repo_dir"
   git fetch --quiet origin "$branch"
   git checkout --quiet "$branch"
