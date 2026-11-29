@@ -57,7 +57,7 @@ export default function Home({ onEnter }: { onEnter: () => void }) {
             <div className="num">4</div>
             <Blocks size={22} />
             <h3>The block decides</h3>
-            <p>When the block lands, its hash resolves every bet. P2P games match you against an opponent — winner takes 99% of the pot. Pool games split winnings proportionally among correct guessers. No house, fully on-chain.</p>
+            <p>When the block lands, its hash resolves every bet. P2P games match you against an opponent – winner takes 99% of the pot. Pool games split winnings proportionally among correct guessers. No house, fully on-chain.</p>
           </div>
         </div>
       </section>

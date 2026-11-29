@@ -460,7 +460,7 @@ function ModeDetail({
       <>
         <Row k="Your pick" v={bet.pick.toUpperCase()} mono />
         <Row k="Stake" v={<><Coin size={13} /> {bet.stake.toFixed(4)}</>} mono />
-        <Row k="Est. target block" v={g?.estBlock ? `#${g.estBlock.toLocaleString()} ~` : "—"} mono />
+        <Row k="Est. target block" v={g?.estBlock ? `#${g.estBlock.toLocaleString()} ~` : "–"} mono />
         <Row k="Status" v="PENDING" />
         {meta && meta.multiplier > 0 && <Row k="Potential win" v={<><Coin size={13} /> {(bet.stake * meta.multiplier).toFixed(4)}</>} mono />}
       </>
@@ -470,7 +470,7 @@ function ModeDetail({
     const g = endedGroups.find((x) => x.block === block);
     const bet = g?.bets.find((b) => b.mode === detail.mode);
     const v = verifyCache[block];
-    let actual: React.ReactNode = "—";
+    let actual: React.ReactNode = "–";
     if (v?.block) {
       const s = deriveSignals(v.block);
       switch (detail.mode) {

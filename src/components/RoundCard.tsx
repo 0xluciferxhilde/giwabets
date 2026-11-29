@@ -533,7 +533,7 @@ export default function RoundCard({
           </div>
           <p className="pm-bv-lbl">YOUR BET</p>
           <div className={`pm-bv-pill ${["even","high","over"].includes(finalPick) ? "em" : "ro"}`}>
-            {mode.label}: {String(finalPick).toUpperCase() || "—"}
+            {mode.label}: {String(finalPick).toUpperCase() || "–"}
           </div>
           <div className="pm-bv-stake">
             <span>Stake (locked)</span>

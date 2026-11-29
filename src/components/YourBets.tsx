@@ -170,7 +170,7 @@ export default function YourBets({
               const meta = MODE_MAP[b.mode];
               const v = verifyCache[b.block];
               const sig = v?.block ? deriveSignals(v.block) : null;
-              let actual: React.ReactNode = "—";
+              let actual: React.ReactNode = "–";
               if (sig) {
                 switch (b.mode) {
                   case "coinflip": actual = sig.even ? "EVEN" : "ODD"; break;

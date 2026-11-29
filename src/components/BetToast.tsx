@@ -113,7 +113,7 @@ function SuccessBody({
           fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: 13,
           color: "var(--nb-ink)",
         }}>
-          #{data.blockNumber ? data.blockNumber.toLocaleString() : "—"}
+          #{data.blockNumber ? data.blockNumber.toLocaleString() : "–"}
         </span>
         <span style={{
           display: "inline-flex", alignItems: "center", gap: 4,

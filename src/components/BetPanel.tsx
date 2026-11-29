@@ -148,7 +148,7 @@ export default function BetPanel({
       {/* HEADER */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <div className="side-head" style={{ fontSize: 13, marginBottom: 0 }}>
-          Round #{roundId ?? "—"} · <span style={{ color: "#7c5cff" }}>{statusLabel}</span>
+          Round #{roundId ?? "–"} · <span style={{ color: "#7c5cff" }}>{statusLabel}</span>
         </div>
         {autoActive && (
           <div className="side-head" style={{
