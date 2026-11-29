@@ -111,7 +111,7 @@ export default function AboutPage({ onBack }: { onBack: () => void }) {
 
   return (
     <div
-      className="app zone-mode"
+      className="app zone-mode nb-light"
       style={{
         minHeight: "100vh",
         background: "#f3f4f6",
