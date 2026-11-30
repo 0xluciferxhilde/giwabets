@@ -10,14 +10,14 @@
  * Only bets of at least 0.01 ETH (the game's stake) count, and the contracts' owner
  * wallet is left out. Everything is derived from on-chain logs, so anyone can check it.
  *
- *   PORT=3210 DATA_FILE=/var/www/giwabets-points/state.json node points/index.mjs
+ *   PORT=3917 DATA_FILE=/var/www/giwabets-points/state.json node points/index.mjs
  */
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 
 const RPC_URL = process.env.RPC_URL || "https://sepolia-rpc.giwa.io";
-const PORT = Number(process.env.PORT || 3210);
+const PORT = Number(process.env.PORT || 3917); // 3210 is taken by another app on the VPS
 const HOST = process.env.HOST || "127.0.0.1";
 const DATA_FILE = process.env.DATA_FILE || path.resolve("points-state.json");
 const SEASON_START = process.env.SEASON_START || "2026-11-29T00:00:00+05:30"; // Sunday 00:00 IST

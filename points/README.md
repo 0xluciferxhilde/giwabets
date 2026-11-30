@@ -20,7 +20,7 @@
 
 | Variable | Default |
 |---|---|
-| `PORT` / `HOST` | `3210` / `127.0.0.1` |
+| `PORT` / `HOST` | `3917` / `127.0.0.1` |
 | `DATA_FILE` | `./points-state.json` |
 | `SEASON_START` | `2026-11-29T00:00:00+05:30` |
 | `MIN_STAKE_WEI` | `10000000000000000` (0.01 ETH) |
@@ -34,9 +34,12 @@ Changing `SEASON_START` or `MIN_STAKE_WEI` rebuilds the index from scratch. Whil
 ```bash
 mkdir -p /var/www/giwabets-points
 cd /var/www/giwabets-frontend
-PORT=3210 DATA_FILE=/var/www/giwabets-points/state.json pm2 start points/index.mjs --name giwabets-points
+PORT=3917 DATA_FILE=/var/www/giwabets-points/state.json pm2 start points/index.mjs --name giwabets-points
+sleep 30
+curl -s http://127.0.0.1:3917/health   # wait for "ok":true, then:
 pm2 save
-curl -s http://127.0.0.1:3210/health
 ```
+
+Port 3210 is already used by another app on the VPS, so the API uses 3917. Check a port is free before changing it: `ss -ltn` lists what is listening, and `/etc/caddy` shows the ports the other sites proxy to. `deploy/Caddyfile.giwabets-api` must point to the same port.
 
 After pulling new code, restart only this process: `pm2 restart giwabets-points`.
