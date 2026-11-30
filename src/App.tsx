@@ -79,7 +79,7 @@ export default function App() {
   const liveBets: LiveBet[] = React.useMemo(
     () =>
       walletBets
-        .filter((b) => !b.settled)
+        .filter((b) => !b.settled && !b.overdue)
         .map((b) => ({
           roundId: b.roundKey,
           mode: b.mode,
