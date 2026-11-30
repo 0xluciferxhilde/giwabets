@@ -71,3 +71,21 @@ export function timeLeft(iso: string, now = Date.now()) {
   const m = Math.floor(s / 60);
   return d > 0 ? `${d}d ${h}h ${m}m` : h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
+
+/** All-time bet count (every wallet, every game) from the points API; null until it answers. */
+export function useTotalBets() {
+  const [total, setTotal] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const s = await getJson<{ totalBets: number }>("/stats");
+        if (alive && Number.isFinite(s.totalBets)) setTotal(s.totalBets);
+      } catch { /* keep the last number */ }
+    };
+    load();
+    const id = setInterval(load, 10_000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+  return total;
+}

@@ -14,6 +14,7 @@
 |---|---|
 | `GET /leaderboard` | this week's top 100 (with the points each rank would earn), last week's top 10, rules, time to reset |
 | `GET /profile/:wallet` | total points (daily + weekly), today's bets toward the 3-bet bonus, this week's bets, rank and projected points |
+| `GET /stats` | all-time bet count (every wallet, any stake, since the contracts were deployed) |
 | `GET /health` | indexing status |
 
 ## Settings (environment variables)
@@ -27,7 +28,7 @@
 | `EXCLUDE_WALLETS` | the contracts' owner (comma-separated) |
 | `RPC_URL` | `https://sepolia-rpc.giwa.io` |
 
-Changing `SEASON_START` or `MIN_STAKE_WEI` rebuilds the index from scratch. While catching up it sends about 2 RPC requests per second, then one every 10 seconds. The RPC allows about 7 per second per IP, and the round engine uses the same IP.
+The first start reads every block since the contracts were deployed (about 1,000 requests at 2 per second, roughly 10 minutes) to count all-time bets; `/health` shows `behind` until it catches up. Changing `SEASON_START` or `MIN_STAKE_WEI` rebuilds the index from scratch. While catching up it sends about 2 RPC requests per second, then one every 10 seconds. The RPC allows about 7 per second per IP, and the round engine uses the same IP.
 
 ## Run on the VPS
 

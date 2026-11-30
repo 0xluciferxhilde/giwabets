@@ -24,6 +24,7 @@ import PracticeModal from "./components/PracticeModal";
 import DocsPage from "./components/DocsPage";
 import Footer from "./components/Footer";
 import LeaderboardPage from "./components/LeaderboardPage";
+import { useTotalBets } from "./lib/points";
 
 export default function App() {
   const initialView = (): "home" | "zone" | "pvp" | "about" | "docs" | "leaderboard" => {
@@ -130,7 +131,10 @@ export default function App() {
 
   const totalLiveStaked = rounds.reduce((s, r) => s + r.totalStaked, 0);
   const totalLivePlayers = rounds.reduce((s, r) => s + r.players, 0);
-  const totalBetsAllTime = [...rounds, ...allHistory].reduce((s, r) => s + r.totalBets, 0);
+  // all-time count comes from the indexer; the rounds in view are a floor so a new bet shows at once
+  const roundsBets = [...rounds, ...allHistory].reduce((s, r) => s + r.totalBets, 0);
+  const indexedBets = useTotalBets();
+  const totalBetsAllTime = Math.max(roundsBets, indexedBets ?? 0);
 
 
   if (view === "leaderboard") {
