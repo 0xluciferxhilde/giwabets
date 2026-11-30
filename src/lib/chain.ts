@@ -397,7 +397,7 @@ const OVERLAP = 120n;             // re-read the newest blocks: covers RPC nodes
 const WAVE = 3;                   // older chunks read in parallel per step
 const WAVE_GAP_MS = 700;          // pause between steps: about 3 req/s, under the RPC's ~7/s per-IP limit
 const BETS_POLL_MS = 8000;
-const OVERDUE_MS = 10 * 60_000;
+const OVERDUE_MS = 2 * 60_000;     // unsettled this long after its settle time: not live any more
 
 const CONTRACTS_ID = GAME_ADDRESSES.map((a) => a.toLowerCase()).join(",");
 

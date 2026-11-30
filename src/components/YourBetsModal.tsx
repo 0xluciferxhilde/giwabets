@@ -11,6 +11,8 @@ import Coin from "./Coin";
 
 type EndedBet = {
   roundId: number;
+  roundKey: number;
+  unsettled?: boolean;
   block: number;
   mode: string;
   pick: string;
@@ -36,12 +38,22 @@ type LiveGroup = {
   bets: LiveBet[];
 };
 type EndedGroup = {
-  block: number;
+  key: number;       // shared round key (all modes of one round share it)
+  block: number;     // newest settled target block in the round (0 = none yet)
   bets: EndedBet[];
+  settledBets: EndedBet[];
+  allUnsettled: boolean;
   totalStake: number;
   totalPayout: number;
   net: number;
 };
+
+/** every bet of one mode inside one round (a wallet can bet the same mode more than once) */
+function byMode<T extends { mode: string }>(bets: T[]): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  for (const b of bets) (out[b.mode] ||= []).push(b);
+  return out;
+}
 
 
 
@@ -86,9 +98,9 @@ const card = (highlight?: boolean): React.CSSProperties => ({
 const blockTitle: React.CSSProperties = {
   fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: 22, letterSpacing: "-.01em",
 };
-const priceBadge = (kind: "win" | "loss" | "refund" | "live"): React.CSSProperties => ({
+const priceBadge = (kind: "win" | "loss" | "refund" | "live" | "pending"): React.CSSProperties => ({
   position: "absolute", top: -18, right: -10, width: 78, height: 78, borderRadius: "50%",
-  background: kind === "win" || kind === "live" ? "#22c55e" : kind === "refund" ? "#f59e0b" : "#ef4444",
+  background: kind === "win" || kind === "live" ? "#22c55e" : kind === "refund" ? "#f59e0b" : kind === "pending" ? "#64748b" : "#ef4444",
   color: "#fff", border: "3px solid var(--nb-border)",
   boxShadow: "3px 3px 0 0 var(--nb-shadow-2)",
   display: "grid", placeItems: "center", textAlign: "center", lineHeight: 1, fontWeight: 900,
@@ -142,15 +154,11 @@ export default function YourBetsModal({
 
   // one on-chain read (App's useWalletBets) feeds both tabs; `settled` decides where a bet renders
   const chainBets = bets;
-  const overdueRounds = React.useMemo(
-    () => new Set(chainBets.filter((b) => !b.settled && b.overdue).map((b) => b.roundKey)),
-    [chainBets],
-  );
 
   const liveBets: LiveBet[] = React.useMemo(
     () =>
       chainBets
-        .filter((b) => !b.settled)
+        .filter((b) => !b.settled && !b.overdue) // past its settle time and still unsettled: no longer live
         .map((b) => ({
           roundId: b.roundKey,
           mode: b.mode,
@@ -164,10 +172,12 @@ export default function YourBetsModal({
   const ended: EndedBet[] = React.useMemo(
     () =>
       chainBets
-        .filter((b) => b.settled)
+        .filter((b) => b.settled || b.overdue)
         .map((b) => ({
           roundId: b.roundId,
-          block: b.targetBlock,
+          roundKey: b.roundKey || -b.roundId,
+          unsettled: !b.settled,
+          block: b.settled ? b.targetBlock : 0,
           mode: b.mode,
           pick: b.pick,
           stake: b.stake,
@@ -208,24 +218,27 @@ export default function YourBetsModal({
       const msToSettle = r ? Math.max(0, r.settleAt - Date.now()) : 0;
       const msToLock = r ? Math.max(0, r.lockAt - Date.now()) : 0;
       const estBlock = head != null && r ? head + Math.round(msToSettle / BLOCK_MS) : null;
-      return { roundId, estBlock, isLocked: msToLock <= 0, overdue: overdueRounds.has(roundId), bets };
+      return { roundId, estBlock, isLocked: msToLock <= 0, overdue: false, bets };
     });
-  }, [liveBets, rounds, head, overdueRounds]);
+  }, [liveBets, rounds, head]);
 
-  // group ended bets per block
+  // group ended bets per round (not per block: each contract settles in its own tx, so
+  // the modes of one round land on different target blocks)
   const endedGroups: EndedGroup[] = React.useMemo(() => {
     const map = new Map<number, EndedBet[]>();
     ended.forEach((b) => {
-      const arr = map.get(b.block) || [];
+      const arr = map.get(b.roundKey) || [];
       arr.push(b);
-      map.set(b.block, arr);
+      map.set(b.roundKey, arr);
     });
     return Array.from(map.entries())
       .sort((a, b) => b[0] - a[0])
-      .map(([block, bets]) => {
-        const totalStake = bets.reduce((s, b) => s + b.stake, 0);
-        const totalPayout = bets.reduce((s, b) => s + b.payout, 0);
-        return { block, bets, totalStake, totalPayout, net: totalPayout - totalStake };
+      .map(([key, bets]) => {
+        const settledBets = bets.filter((b) => !b.unsettled);
+        const totalStake = settledBets.reduce((s, b) => s + b.stake, 0);
+        const totalPayout = settledBets.reduce((s, b) => s + b.payout, 0);
+        const block = settledBets.reduce((m, b) => Math.max(m, b.block), 0);
+        return { key, block, bets, settledBets, allUnsettled: settledBets.length === 0, totalStake, totalPayout, net: totalPayout - totalStake };
       });
   }, [ended]);
 
@@ -282,7 +295,7 @@ export default function YourBetsModal({
                   blockLabel={g.overdue ? "Pending" : g.estBlock != null ? `#${g.estBlock.toLocaleString()} ~` : "#…"}
                   highlightOrange={g.isLocked}
                   badgeKind="live"
-                  betsByMode={Object.fromEntries(g.bets.map((b) => [b.mode, b]))}
+                  betsByMode={byMode(g.bets)}
                   onModeClick={(m) => openDetail(`live-${g.roundId}`, m)}
                   liveBadge={<ScopeAnim />}
                 />
@@ -301,27 +314,29 @@ export default function YourBetsModal({
               <>
                 <div style={cardGrid}>
                   {pageGroups.map((g) => {
-                    const hasWin = g.bets.some((b) => b.win);
-                    const hasRefund = g.bets.some((b) => !b.win && (b.refund || b.payout > 0));
-                    const kind: "win" | "loss" | "refund" =
-                      hasWin ? "win"
-                      : hasRefund && !g.bets.some((b) => betKind(b) === "loss") ? "refund"
+                    const sb = g.settledBets;
+                    const hasWin = sb.some((b) => b.win);
+                    const hasRefund = sb.some((b) => !b.win && (b.refund || b.payout > 0));
+                    const kind: "win" | "loss" | "refund" | "pending" =
+                      g.allUnsettled ? "pending"
+                      : hasWin ? "win"
+                      : hasRefund && !sb.some((b) => betKind(b) === "loss") ? "refund"
                       : "loss";
                     const isPos = kind === "win" || (kind === "refund" && g.totalPayout > 0);
                     const sign = kind === "win" ? "+" : kind === "refund" ? "+" : "-";
                     const amt = kind === "loss" ? g.totalStake - g.totalPayout : g.totalPayout;
-                    const footerBg = kind === "win" ? "#22c55e" : kind === "refund" ? "#f59e0b" : "#ef4444";
+                    const footerBg = kind === "win" ? "#22c55e" : kind === "refund" ? "#f59e0b" : kind === "pending" ? "#64748b" : "#ef4444";
                     return (
                       <BetCard
-                        key={`ended-${g.block}`}
-                        blockKey={`ended-${g.block}`}
-                        blockLabel={`#${g.block.toLocaleString()}`}
+                        key={`ended-${g.key}`}
+                        blockKey={`ended-${g.key}`}
+                        blockLabel={g.block > 0 ? `#${g.block.toLocaleString()}` : "Unsettled"}
                         badgeKind={kind}
-                        badgeValue={<><>{sign}</><Coin size={11} />{amt.toFixed(4)}</>}
-                        betsByMode={Object.fromEntries(g.bets.map((b) => [b.mode, b]))}
+                        badgeValue={kind === "pending" ? undefined : <><>{sign}</><Coin size={11} />{amt.toFixed(4)}</>}
+                        betsByMode={byMode(g.bets)}
                         showPointsBadge
-                        onModeClick={(m) => openDetail(`ended-${g.block}`, m, g.block)}
-                        footer={
+                        onModeClick={(m) => openDetail(`ended-${g.key}`, m, g.bets.find((b) => b.mode === m && b.block > 0)?.block)}
+                        footer={g.block > 0 ? (
                           <a href={`${EXPLORER}/block/${g.block}`} target="_blank" rel="noreferrer"
                             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                               marginTop: 14, background: footerBg, color: "#fff",
@@ -330,7 +345,7 @@ export default function YourBetsModal({
                               boxShadow: "3px 3px 0 0 var(--nb-shadow-2)" }}>
                             VERIFY <ExternalLink size={14} />
                           </a>
-                        }
+                        ) : undefined}
                       />
                     );
                   })}
@@ -402,9 +417,9 @@ function BetCard({
 }: {
   blockKey: string;
   blockLabel: string;
-  badgeKind: "live" | "win" | "loss" | "refund";
+  badgeKind: "live" | "win" | "loss" | "refund" | "pending";
   badgeValue?: React.ReactNode;
-  betsByMode: Record<string, any>;
+  betsByMode: Record<string, any[]>;
   onModeClick: (mode: string) => void;
   highlightOrange?: boolean;
   liveBadge?: React.ReactNode;
@@ -415,7 +430,7 @@ function BetCard({
     badgeKind === "live"
       ? <div style={priceBadge("live")}><div style={{ fontSize: 11 }}>LIVE</div><div style={{ fontSize: 10, opacity: .9 }}>~ est</div></div>
       : <div style={priceBadge(badgeKind)}>
-          <div style={{ fontSize: 11 }}>{badgeKind === "win" ? "WIN" : badgeKind === "refund" ? "REFUND" : "LOSS"}</div>
+          <div style={{ fontSize: 11 }}>{badgeKind === "win" ? "WIN" : badgeKind === "refund" ? "REFUND" : badgeKind === "pending" ? "UNSETTLED" : "LOSS"}</div>
           <div style={{ fontSize: 11, marginTop: 2 }}>{badgeValue}</div>
         </div>;
   const ptsPill = (label: string, bonus?: boolean): React.CSSProperties => ({
@@ -439,8 +454,7 @@ function BetCard({
       {liveBadge}
       <div style={{ marginTop: 12 }}>
         {MODES.map((m) => {
-          const bet = betsByMode[m.id];
-          const active = !!bet;
+          const active = (betsByMode[m.id]?.length ?? 0) > 0;
           return (
             <button key={m.id} className="ybets-row" style={modeRow(active)} onClick={() => onModeClick(m.id)}>
               <span style={checkBox(active)}>{active && <Check size={14} strokeWidth={3} />}</span>
@@ -468,54 +482,80 @@ function ModeDetail({
   let body: React.ReactNode = null;
   let title = meta?.label ?? detail.mode;
 
+  const divider = (i: number, n: number) => n > 1 ? (
+    <div key={`h${i}`} style={{ fontSize: 11, fontWeight: 900, letterSpacing: ".08em", color: "var(--nb-muted)", padding: "10px 0 0" }}>
+      BET {i + 1} OF {n}
+    </div>
+  ) : null;
+
   if (isLive) {
     const id = Number(detail.blockKey.slice(5));
     const g = liveGroups.find((x) => x.roundId === id);
-    const bet = g?.bets.find((b) => b.mode === detail.mode);
-    body = bet ? (
+    const list = g?.bets.filter((b) => b.mode === detail.mode) ?? [];
+    body = list.length ? (
       <>
-        <Row k="Your pick" v={bet.pick.toUpperCase()} mono />
-        <Row k="Stake" v={<><Coin size={13} /> {bet.stake.toFixed(4)}</>} mono />
+        {list.map((bet, i) => (
+          <React.Fragment key={i}>
+            {divider(i, list.length)}
+            <Row k="Your pick" v={bet.pick.toUpperCase()} mono />
+            <Row k="Stake" v={<><Coin size={13} /> {bet.stake.toFixed(4)}</>} mono />
+            {meta && meta.multiplier > 0 && <Row k="Potential win" v={<><Coin size={13} /> {(bet.stake * meta.multiplier).toFixed(4)}</>} mono />}
+          </React.Fragment>
+        ))}
         <Row k="Est. target block" v={g?.estBlock ? `#${g.estBlock.toLocaleString()} ~` : "–"} mono />
         <Row k="Status" v="PENDING" />
-        {meta && meta.multiplier > 0 && <Row k="Potential win" v={<><Coin size={13} /> {(bet.stake * meta.multiplier).toFixed(4)}</>} mono />}
       </>
     ) : <NoBet />;
   } else {
-    const block = Number(detail.blockKey.slice(6));
-    const g = endedGroups.find((x) => x.block === block);
-    const bet = g?.bets.find((b) => b.mode === detail.mode);
-    const v = verifyCache[block];
-    let actual: React.ReactNode = "–";
-    if (v?.block) {
-      const s = deriveSignals(v.block);
-      switch (detail.mode) {
-        case "coinflip": actual = s.even ? "EVEN" : "ODD"; break;
-        case "hilo": actual = s.hilo.toUpperCase(); break;
-        case "digit": actual = s.digit.toUpperCase(); break;
-        case "number": actual = s.mod100; break;
-        case "txou": actual = s.txou.toUpperCase(); break;
-        case "gasou": actual = s.gasou.toUpperCase(); break;
-        case "closest": actual = s.mod1000; break;
-        case "perfectblock": actual = `#${Number(v.block.number).toLocaleString()}`; break;
-      }
-    }
-    if (!v?.block && detail.mode === "perfectblock") actual = `#${block.toLocaleString()}`;
-    body = bet ? (
+    const key = Number(detail.blockKey.slice(6));
+    const g = endedGroups.find((x) => x.key === key);
+    const list = g?.bets.filter((b) => b.mode === detail.mode) ?? [];
+    body = list.length ? (
       <>
-        <Row k="Block" v={`#${block.toLocaleString()}`} mono />
-        {v?.block?.hash && <Row k="Hash" v={v.block.hash} mono small />}
-        <Row k="Your pick" v={bet.pick.toUpperCase()} mono />
-        <Row k="Block produced" v={String(actual)} mono />
-        <Row k="Stake" v={<><Coin size={13} /> {bet.stake.toFixed(4)}</>} mono />
-        {(() => {
+        {list.map((bet, i) => {
+          const v = bet.block ? verifyCache[bet.block] : undefined;
+          let actual: React.ReactNode = "–";
+          if (v?.block) {
+            const s = deriveSignals(v.block);
+            switch (detail.mode) {
+              case "coinflip": actual = s.even ? "EVEN" : "ODD"; break;
+              case "hilo": actual = s.hilo.toUpperCase(); break;
+              case "digit": actual = s.digit.toUpperCase(); break;
+              case "number": actual = s.mod100; break;
+              case "txou": actual = s.txou.toUpperCase(); break;
+              case "gasou": actual = s.gasou.toUpperCase(); break;
+              case "closest": actual = s.mod1000; break;
+              case "perfectblock": actual = `#${Number(v.block.number).toLocaleString()}`; break;
+            }
+          }
+          if (!v?.block && detail.mode === "perfectblock" && bet.block) actual = `#${bet.block.toLocaleString()}`;
           const k = betKind(bet);
           const color = k === "win" ? "var(--nb-green)" : k === "refund" ? "var(--nb-amber)" : "var(--nb-red)";
           const node = k === "win" ? <>WIN +<Coin size={13} />{bet.payout.toFixed(4)}</>
             : k === "refund" ? <>REFUND +<Coin size={13} />{bet.payout.toFixed(4)}</>
             : <>LOSS -<Coin size={13} />{bet.stake.toFixed(4)}</>;
-          return <Row k="Result" v={node} color={color} />;
-        })()}
+          return (
+            <React.Fragment key={i}>
+              {divider(i, list.length)}
+              {bet.unsettled ? (
+                <>
+                  <Row k="Your pick" v={bet.pick.toUpperCase()} mono />
+                  <Row k="Stake" v={<><Coin size={13} /> {bet.stake.toFixed(4)}</>} mono />
+                  <Row k="Result" v="UNSETTLED" color="var(--nb-muted)" />
+                </>
+              ) : (
+                <>
+                  <Row k="Block" v={`#${bet.block.toLocaleString()}`} mono />
+                  {v?.block?.hash && <Row k="Hash" v={v.block.hash} mono small />}
+                  <Row k="Your pick" v={bet.pick.toUpperCase()} mono />
+                  <Row k="Block produced" v={String(actual)} mono />
+                  <Row k="Stake" v={<><Coin size={13} /> {bet.stake.toFixed(4)}</>} mono />
+                  <Row k="Result" v={node} color={color} />
+                </>
+              )}
+            </React.Fragment>
+          );
+        })}
       </>
     ) : <NoBet />;
   }
