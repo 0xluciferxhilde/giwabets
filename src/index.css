@@ -420,6 +420,22 @@ input,button{font-family:inherit}
 /* ===== ZONE GRID: rounds + recent-blocks sidebar ===== */
 .zone-grid{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
 .zone-grid .rounds{grid-template-columns:1fr 1fr}
+/* Betting zone: live rounds on the left, activity/trends in the middle, ended rounds on the right */
+.wrap.zone-wide{max-width:1800px}
+.zone-grid .ended-col{grid-column:2}
+@media(min-width:1400px){.zone-grid{grid-template-columns:minmax(0,1fr) 300px 300px}.zone-grid .ended-col{grid-column:3;grid-row:1}}
+@media(max-width:1100px){.zone-grid .ended-col{grid-column:1}}
+.ended-item{background:var(--bg-2);border:1px solid var(--line);border-radius:11px;margin-bottom:8px;overflow:hidden}
+.ended-head{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;background:none;border:0;color:inherit;cursor:pointer;font:inherit;text-align:left}
+.ended-block{color:#22d3ee;font-weight:700;font-size:13px}
+.ended-time{margin-left:auto;font-size:11px;color:var(--muted)}
+.ended-chev{transition:transform .15s ease;flex-shrink:0}
+.ended-item.open .ended-chev{transform:rotate(180deg)}
+.ended-body{padding:2px 12px 12px;border-top:1px dashed var(--line)}
+.ended-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:12px;border-bottom:1px dashed var(--line)}
+.ended-row b{font-size:12px}
+.ended-verify{margin-top:10px;width:100%}
+.ended-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);font-family:var(--mono)}
 @media(max-width:1100px){.zone-grid{grid-template-columns:1fr}.zone-grid .rounds{grid-template-columns:1fr 1fr}}
 @media(max-width:880px){.zone-grid .rounds{grid-template-columns:1fr}}
 @media(max-width:767px){.side{position:static;max-height:none;overflow:visible;order:2}}
