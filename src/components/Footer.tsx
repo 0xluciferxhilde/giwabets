@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, ShieldCheck } from "lucide-react";
+import { BookOpen, ShieldCheck, Trophy } from "lucide-react";
 import { X_URL, GITHUB_URL, EXPLORER_URL } from "../lib/config";
 
 /** Official X (Twitter) mark. */
@@ -11,7 +11,7 @@ function XMark({ size = 18 }: { size?: number }) {
   );
 }
 
-export default function Footer({ onDocs }: { onDocs: () => void }) {
+export default function Footer({ onDocs, onLeaderboard }: { onDocs: () => void; onLeaderboard?: () => void }) {
   return (
     <footer className="site-footer">
       <div className="foot-inner">
@@ -24,6 +24,11 @@ export default function Footer({ onDocs }: { onDocs: () => void }) {
         </div>
 
         <nav className="foot-links">
+          {onLeaderboard && (
+            <button className="foot-link" onClick={onLeaderboard} aria-label="Leaderboard">
+              <Trophy size={17} /> <span>Leaderboard</span>
+            </button>
+          )}
           <button className="foot-link" onClick={onDocs} aria-label="Docs">
             <BookOpen size={18} /> <span>Docs</span>
           </button>

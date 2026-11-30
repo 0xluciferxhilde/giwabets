@@ -54,7 +54,7 @@ export default function BetToast({
             borderRadius: 14,
             boxShadow: "5px 5px 0 0 var(--nb-shadow-2)",
             overflow: "hidden",
-            fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
+            fontFamily: "var(--display)",
           }}
         >
           {data.kind === "error" ? (

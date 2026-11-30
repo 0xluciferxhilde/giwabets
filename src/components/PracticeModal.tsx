@@ -96,7 +96,7 @@ export default function PracticeModal({ onClose }: { onClose: () => void }) {
           <h3 style={{ margin: 0 }}>Practice <span style={{ color: "var(--accent-2)" }}>· free</span></h3>
           <button className="prac-x" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </div>
-        <p className="sub" style={{ marginBottom: 14 }}>No wallet, no ETH — learn how every mode reads a real block. Make a pick, reveal the block, see the result.</p>
+        <p className="sub" style={{ marginBottom: 14 }}>No wallet, no ETH – learn how every mode reads a real block. Make a pick, reveal the block, see the result.</p>
 
         {/* mode selector */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6, marginBottom: 14 }}>

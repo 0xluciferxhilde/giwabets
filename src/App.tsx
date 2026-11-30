@@ -1,5 +1,5 @@
 import React from "react";
-import { Shield, History, ArrowLeft, Wallet2 } from "lucide-react";
+import { Shield, History, ArrowLeft, Wallet2, Trophy } from "lucide-react";
 import { type RoundView } from "./lib/api";
 import { useOnchainRounds, useHead, useWalletBets } from "./lib/chain";
 import { useAccount, useBalance } from "wagmi";
@@ -23,21 +23,23 @@ import ModeTrends from "./components/ModeTrends";
 import PracticeModal from "./components/PracticeModal";
 import DocsPage from "./components/DocsPage";
 import Footer from "./components/Footer";
+import LeaderboardPage from "./components/LeaderboardPage";
 
 export default function App() {
-  const initialView = (): "home" | "zone" | "pvp" | "about" | "docs" => {
+  const initialView = (): "home" | "zone" | "pvp" | "about" | "docs" | "leaderboard" => {
     if (typeof window === "undefined") return "home";
     if (window.location.pathname.startsWith("/about")) return "about";
     if (window.location.pathname.startsWith("/pvp")) return "pvp";
     if (window.location.pathname.startsWith("/bettingzone")) return "zone";
     if (window.location.pathname.startsWith("/docs")) return "docs";
+    if (window.location.pathname.startsWith("/leaderboard")) return "leaderboard";
     return "home";
   };
-  const [view, setView] = React.useState<"home" | "zone" | "pvp" | "about" | "docs">(initialView);
+  const [view, setView] = React.useState<"home" | "zone" | "pvp" | "about" | "docs" | "leaderboard">(initialView);
 
-  const goView = React.useCallback((next: "home" | "zone" | "pvp" | "about" | "docs") => {
+  const goView = React.useCallback((next: "home" | "zone" | "pvp" | "about" | "docs" | "leaderboard") => {
     setView(next);
-    const path = next === "zone" ? "/bettingzone" : next === "pvp" ? "/pvp" : next === "about" ? "/about" : next === "docs" ? "/docs" : "/";
+    const path = next === "zone" ? "/bettingzone" : next === "pvp" ? "/pvp" : next === "about" ? "/about" : next === "docs" ? "/docs" : next === "leaderboard" ? "/leaderboard" : "/";
     if (typeof window !== "undefined" && window.location.pathname !== path) {
       window.history.pushState({}, "", path);
     }
@@ -131,6 +133,17 @@ export default function App() {
   const totalBetsAllTime = [...rounds, ...allHistory].reduce((s, r) => s + r.totalBets, 0);
 
 
+  if (view === "leaderboard") {
+    return (
+      <LeaderboardPage
+        wallet={addr}
+        onBack={() => goView("zone")}
+        onEnter={() => goView("zone")}
+        onDocs={() => goView("docs")}
+      />
+    );
+  }
+
   if (view === "docs") {
     return <DocsPage onBack={() => goView("home")} />;
   }
@@ -163,7 +176,7 @@ export default function App() {
             </div>
           </div>
           <Home onEnter={() => goView("zone")} />
-          <Footer onDocs={() => goView("docs")} />
+          <Footer onDocs={() => goView("docs")} onLeaderboard={() => goView("leaderboard")} />
         </div>
         {pfBlock != null && <ProvablyFair block={pfBlock} onClose={() => setPfBlock(null)} />}
         {showPractice && <PracticeModal onClose={() => setShowPractice(false)} />}
@@ -210,6 +223,10 @@ export default function App() {
               <h1 className="page-title">Live Rounds</h1>
               <p className="page-sub">Place bets while a round is open. Stack multiple modes, each is a flat 0.01 ETH.</p>
             </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <button className="lb-open" onClick={() => goView("leaderboard")}>
+                <Trophy size={16} /> Leaderboard
+              </button>
             {addr && (
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <button
@@ -218,7 +235,7 @@ export default function App() {
                     display: "inline-flex", alignItems: "center", gap: 10,
                     background: "var(--nb-surface)", color: "var(--nb-ink)", border: "3px solid var(--nb-border)",
                     borderRadius: 12, padding: "12px 20px", fontWeight: 900,
-                    fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
+                    fontFamily: "var(--display)",
                     letterSpacing: ".04em", textTransform: "uppercase",
                     boxShadow: "5px 5px 0 0 var(--nb-shadow-2)", cursor: "pointer",
                     transition: "transform .15s ease, box-shadow .15s ease",
@@ -235,9 +252,9 @@ export default function App() {
                     </span>
                   )}
                 </button>
-                
               </div>
             )}
+            </div>
           </div>
 
           <div className="zone-grid">
@@ -326,6 +343,7 @@ export default function App() {
             </div>
           </div>
         </div>
+        <Footer onDocs={() => goView("docs")} onLeaderboard={() => goView("leaderboard")} />
       </div>
 
       {pfBlock != null && <ProvablyFair block={pfBlock} onClose={() => setPfBlock(null)} />}

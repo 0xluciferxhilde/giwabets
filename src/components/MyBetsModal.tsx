@@ -126,7 +126,7 @@ export default function MyBetsModal({
           border: "2px solid #0f172a",
           borderRadius: 10, padding: "8px 14px",
           fontWeight: 800, fontSize: 13, cursor: "pointer",
-          fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
+          fontFamily: "var(--display)",
           boxShadow: "3px 3px 0 0 rgba(15,23,42,.9)",
           letterSpacing: ".04em", textTransform: "uppercase",
         }}
@@ -162,7 +162,7 @@ export default function MyBetsModal({
               boxShadow: "6px 6px 0 0 rgba(15,23,42,.9)",
               color: "#0f172a",
               display: "flex", flexDirection: "column", overflow: "hidden",
-              fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
+              fontFamily: "var(--display)",
             }}
           >
             {/* Sticky header */}
@@ -266,7 +266,7 @@ function RoundCard({ r }: { r: MyRound }) {
         borderRadius: 999, padding: "10px 14px",
         boxShadow: "3px 3px 0 0 rgba(15,23,42,.9)",
         display: "flex", flexDirection: "column", alignItems: "center",
-        fontFamily: "'Pretendard Variable',Pretendard,system-ui,sans-serif",
+        fontFamily: "var(--display)",
         minWidth: 86,
       }}>
         <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: ".08em" }}>

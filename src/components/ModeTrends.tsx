@@ -31,7 +31,7 @@ export default function ModeTrends({ history, limit = 30 }: { history: RoundView
       hilo: binary(s.filter((x) => x.hilo === "high").length, "HIGH", "LOW"),
       txou: binary(s.filter((x) => x.txou === "over").length, "OVER", "UNDER"),
       gasou: binary(s.filter((x) => x.gasou === "over").length, "OVER", "UNDER"),
-      digit: { kind: "stat", text: `Hottest ${hotDigit ? hotDigit[0].toUpperCase() : "—"}` },
+      digit: { kind: "stat", text: `Hottest ${hotDigit ? hotDigit[0].toUpperCase() : "–"}` },
       number: { kind: "stat", text: `Avg ${avg(s.map((x) => x.mod100))}` },
       closest: { kind: "stat", text: `Avg ${avg(s.map((x) => x.mod1000))}` },
       perfectblock: { kind: "stat", text: `${total} settled` },
@@ -65,7 +65,7 @@ export default function ModeTrends({ history, limit = 30 }: { history: RoundView
           );
         })}
       </div>
-      <div className="trend-foot">Past results don't predict the next block — just for fun.</div>
+      <div className="trend-foot">Past results don't predict the next block – just for fun.</div>
     </div>
   );
 }
