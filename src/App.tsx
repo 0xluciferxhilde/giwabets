@@ -23,6 +23,7 @@ import ModeTrends from "./components/ModeTrends";
 import PracticeModal from "./components/PracticeModal";
 import DocsPage from "./components/DocsPage";
 import Footer from "./components/Footer";
+import EndedRounds from "./components/EndedRounds";
 import LeaderboardPage from "./components/LeaderboardPage";
 import { useTotalBets } from "./lib/points";
 
@@ -220,7 +221,7 @@ export default function App() {
 
         <WinnersMarquee />
 
-        <div className="wrap">
+        <div className="wrap zone-wide">
           <button className="back-link" onClick={() => goView("home")}><ArrowLeft size={14} /> Back to home</button>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
             <div>
@@ -297,53 +298,10 @@ export default function App() {
             <div className="side-col">
             <LiveActivity active={inZone} />
             <ModeTrends history={allHistory} />
-            <aside className="side">
-              <div className="side-head">
-                <History size={15} /> Ended Rounds
-              </div>
-              {history.length === 0 && <div className="empty sm">No settled rounds yet.</div>}
-              {history.map((r) => {
-                const b = r.targetBlock || r.result?.block;
-                if (!b) return null;
-                return (
-                  <div
-                    key={r.id}
-                    style={{
-                      background: "var(--bg-2)", border: "1px solid var(--line)",
-                      borderRadius: 11, padding: "10px 12px", marginBottom: 8,
-                      display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
-                    }}
-                  >
-                    <span className="mono" style={{ color: "#22d3ee", fontWeight: 700, fontSize: 13 }}>
-                      #{b.number.toLocaleString()}
-                    </span>
-                    <button className="verify-btn" onClick={() => setPfBlock(b.number)}>Verify</button>
-                  </div>
-                );
-              })}
-              {historyPages > 1 && (
-                <div style={{
-                  display: "flex", alignItems: "center", justifyContent: "space-between",
-                  gap: 8, marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)",
-                }}>
-                  <button
-                    className="verify-btn"
-                    disabled={historyPage <= 1}
-                    onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
-                    style={{ opacity: historyPage <= 1 ? 0.4 : 1 }}
-                  >← Prev</button>
-                  <span style={{ fontSize: 11, color: "var(--muted)", fontFamily: "var(--mono)" }}>
-                    Page {historyPage} / {historyPages}
-                  </span>
-                  <button
-                    className="verify-btn"
-                    disabled={historyPage >= historyPages}
-                    onClick={() => setHistoryPage((p) => Math.min(historyPages, p + 1))}
-                    style={{ opacity: historyPage >= historyPages ? 0.4 : 1 }}
-                  >Next →</button>
-                </div>
-              )}
-            </aside>
+            </div>
+
+            <div className="ended-col">
+              <EndedRounds rounds={history} page={historyPage} pages={historyPages} onPage={setHistoryPage} onVerify={(n) => setPfBlock(n)} />
             </div>
           </div>
         </div>
