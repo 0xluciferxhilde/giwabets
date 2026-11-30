@@ -43,6 +43,7 @@ const BET_TOPICS = [
   "0x1b8a9031cb9351278d70a994f81536e9e08c91162e64f92b2fe4766fb7a891b4", // BetPlaced(uint256,address,uint256,uint256)
 ];
 
+const DEPLOY_BLOCK = 32_158_812; // oldest of the 8 game contracts: the all-time bet count starts here
 const DAILY_BETS = 3;
 const DAILY_POINTS = 100;
 const TIERS = [ // [first rank, last rank, points]
@@ -86,12 +87,12 @@ const hex = (n) => "0x" + n.toString(16);
 
 /* ---------------- state ---------------- */
 function freshState() {
-  return { v: 1, seasonStart: SEASON_START, minStake: MIN_STAKE_WEI.toString(), startBlock: 0, scannedTo: 0, anchor: null, seen: {}, wallets: {} };
+  return { v: 2, seasonStart: SEASON_START, minStake: MIN_STAKE_WEI.toString(), startBlock: 0, scannedTo: 0, anchor: null, seen: {}, totalBets: 0, wallets: {} };
 }
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
-    if (s.v === 1 && s.seasonStart === SEASON_START && s.minStake === MIN_STAKE_WEI.toString()) return s;
+    if (s.v === 2 && s.seasonStart === SEASON_START && s.minStake === MIN_STAKE_WEI.toString()) return s;
     console.log("season settings changed: starting a fresh index");
   } catch { /* first run */ }
   return freshState();
@@ -134,6 +135,8 @@ function addBet(log) {
   if (state.seen[id] !== undefined) return;
   const block = Number(log.blockNumber);
   state.seen[id] = block;
+  state.totalBets += 1; // every bet from every wallet, any stake, since the contracts were deployed
+  if (block < state.startBlock) return; // before Season 1: counted above, earns no points
   const wallet = "0x" + log.topics[2].slice(26).toLowerCase();
   const amount = BigInt("0x" + log.data.slice(2 + 64, 2 + 128));
   if (amount < MIN_STAKE_WEI || EXCLUDE.has(wallet)) return;
@@ -159,12 +162,15 @@ async function poll() {
     console.log(`block time drift ${drift}s: re-anchoring`);
     state.anchor = { block: head, ts: Number(h.timestamp) };
   }
-  let from = state.scannedTo ? Math.max(state.startBlock, state.scannedTo - OVERLAP) : state.startBlock;
+  let from = state.scannedTo ? Math.max(DEPLOY_BLOCK, state.scannedTo - OVERLAP) : DEPLOY_BLOCK;
   while (from <= head) {
     const to = Math.min(from + MAX_RANGE - 1, head);
     const logs = await rpc("eth_getLogs", [{ address: CONTRACTS, topics: [BET_TOPICS], fromBlock: hex(from), toBlock: hex(to) }]);
     for (const log of logs) addBet(log);
     state.scannedTo = to;
+    for (const [id, b] of Object.entries(state.seen)) if (b < to - 2000) delete state.seen[id];
+    saveState(state);        // progress survives a restart during the first long catch-up
+    cache = buildStandings(); // the API answers while catching up
     from = to + 1;
     if (from <= head) await sleep(CHUNK_GAP_MS);
   }
@@ -221,6 +227,7 @@ function leaderboard() {
     lastWeek: last.length ? { ...weekInfo(c.thisWeek - 1), top: last.slice(0, 10) } : null,
     rules: { dailyBets: DAILY_BETS, dailyPoints: DAILY_POINTS, tiers: TIERS, minStakeWei: MIN_STAKE_WEI.toString() },
     indexedTo: state.scannedTo,
+    totalBets: state.totalBets,
     updatedAt: new Date(c.builtAt * 1000).toISOString(),
   };
 }
@@ -268,10 +275,11 @@ http.createServer((req, res) => {
     return send(res, cache ? 200 : 503, { ok: !!cache, head, indexedTo: state.scannedTo, behind: head - state.scannedTo, error: lastError });
   }
   if (!cache) return send(res, 503, { error: "indexing, try again in a few seconds" });
+  if (url.pathname === "/stats") return send(res, 200, { totalBets: state.totalBets, indexedTo: state.scannedTo, head, behind: head - state.scannedTo });
   if (url.pathname === "/leaderboard") return send(res, 200, leaderboard());
   const m = url.pathname.match(/^\/profile\/(0x[0-9a-fA-F]{40})$/);
   if (m) return send(res, 200, profile(m[1].toLowerCase()));
-  if (url.pathname === "/") return send(res, 200, { service: "giwabets-points", endpoints: ["/leaderboard", "/profile/:wallet", "/health"] });
+  if (url.pathname === "/") return send(res, 200, { service: "giwabets-points", endpoints: ["/leaderboard", "/profile/:wallet", "/stats", "/health"] });
   return send(res, 404, { error: "not found" });
 }).listen(PORT, HOST, () => console.log(`points API on http://${HOST}:${PORT} · data ${DATA_FILE}`));
 
