@@ -25,7 +25,7 @@ export const HOUSE_ADDRESS = "0x809be5c77b5167C1C189FC5F658CC97C2c4A1811";
 
 /** Points / leaderboard indexer API (cross-origin subdomain on the VPS). */
 export const POINTS_API =
-  (import.meta as any).env?.VITE_POINTS_API || "https://giwabets-api.test-hub.xyz";
+  (import.meta as any).env?.VITE_POINTS_API || "https://g-api.test-hub.xyz";
 
 /** Social / external links shown in the footer. Update X_URL to the real handle. */
 export const X_URL = (import.meta as any).env?.VITE_X_URL || "https://x.com/giwabets";
