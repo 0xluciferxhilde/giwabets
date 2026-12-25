@@ -22,7 +22,7 @@ export const giwaSepolia = defineChain({
 export const EXPLORER = giwaSepolia.blockExplorers.default.url;
 
 export const wagmiConfig = getDefaultConfig({
-  appName: "BetsOnBlock",
+  appName: "GiwaBets",
   projectId: WALLETCONNECT_PROJECT_ID,
   chains: [giwaSepolia],
   transports: { [giwaSepolia.id]: http() },

@@ -1,28 +1,28 @@
 #!/usr/bin/env node
 /**
- * Settle game rounds that hold player bets but were never settled.
+ * Settle rounds of the old test ETH games that hold player bets but were never settled.
  *
- * The contracts have no refund function, so the only way out for those stakes is
+ * Their contracts have no refund function, so the only way out for those stakes is
  * settleRound (and lockRound first if the round is still open). Settling pays out
  * by the normal game rules against a recent block: winners are paid, and a round
  * nobody won refunds the stakes (50% on two-sided games, 99% on pool games).
  * The target block is always the newest block minus 3; the script never picks one.
  *
- * It must run as the contracts' owner, which is also the round engine's wallet.
- * STOP THE ENGINE FIRST (pm2 stop <name>): two programs sending from one wallet
- * clash on nonces and make each other's transactions fail. The script checks the
- * wallet is quiet before it starts and stops if anything else sends from it.
+ * It must run as the contracts' owner, the wallet the old engine (chain-server) used.
+ * That engine has to be stopped; the GBETS engine has a wallet of its own and keeps
+ * running. Don't use the owner's wallet for anything else meanwhile: the script checks
+ * that it is quiet and stops if anything else sends from it.
  *
- *   node deploy/settle-stuck-rounds.mjs --env-file /path/to/engine/.env            # dry run: report only
- *   node deploy/settle-stuck-rounds.mjs --env-file /path/to/engine/.env --execute --max 5
- *   node deploy/settle-stuck-rounds.mjs --env-file /path/to/engine/.env --execute
+ *   node deploy/settle-stuck-rounds.mjs --env-file /path/to/owner/.env            # dry run: report only
+ *   node deploy/settle-stuck-rounds.mjs --env-file /path/to/owner/.env --execute --max 5
+ *   node deploy/settle-stuck-rounds.mjs --env-file /path/to/owner/.env --execute
  *
- * The private key is read from PRIVATE_KEY or the --env-file and is never printed.
+ * The private key is read from the --env-file (any text file that holds it) or PRIVATE_KEY, and is never printed.
  * Re-running is safe: every run re-reads the chain and only touches unsettled rounds.
  */
 import fs from "node:fs";
 import { createPublicClient, http, encodeFunctionData, formatEther, defineChain } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { accountsIn, same } from "../engine/chain.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -78,25 +78,6 @@ const OWNER_ABI = [{ type: "function", name: "owner", stateMutability: "view", i
 const LOCK_ABI = [{ type: "function", name: "lockRound", stateMutability: "nonpayable", inputs: [{ name: "roundId", type: u }], outputs: [] }];
 const SETTLE2_ABI = [{ type: "function", name: "settleRound", stateMutability: "nonpayable", inputs: [{ name: "roundId", type: u }, { name: "targetBlockNumber", type: u }], outputs: [] }];
 const SETTLE3_ABI = [{ type: "function", name: "settleRound", stateMutability: "nonpayable", inputs: [{ name: "roundId", type: u }, { name: "blockNumber", type: u }, { name: "metric", type: u }], outputs: [] }];
-
-/* ---------------- key: from PRIVATE_KEY or an .env file, matched to the owner ---------------- */
-function candidateKeys() {
-  const keys = [];
-  if (process.env.PRIVATE_KEY) keys.push(process.env.PRIVATE_KEY);
-  if (ENV_FILE) {
-    for (const line of fs.readFileSync(ENV_FILE, "utf8").split(/\r?\n/)) {
-      const i = line.indexOf("=");
-      if (line.trim().startsWith("#") || i < 1) continue;
-      keys.push(line.slice(i + 1));
-    }
-  }
-  return keys
-    .map((v) => v.trim().replace(/^["']+|["']+$/g, ""))
-    .map((v) => (v.startsWith("0x") ? v : "0x" + v))
-    .filter((v) => /^0x[0-9a-fA-F]{64}$/.test(v));
-}
-/* other 64-hex values in the .env (hashes, ids) may not be valid keys: skip them quietly */
-const addressOf = (key) => { try { return privateKeyToAccount(key).address; } catch { return null; } };
 
 /* ---------------- 1. find every round that ever got a bet ---------------- */
 async function scanBetRounds() {
@@ -172,22 +153,19 @@ async function main() {
   const balance = await client.getBalance({ address: owner });
   console.log(`Transactions needed: ${txs} (recent fee ≈ 0.0000002 ETH each → ~${(txs * 0.0000002).toFixed(5)} ETH) · owner balance ${formatEther(balance)} ETH`);
   if (stuck.length === 0) return console.log("Nothing to do.");
-  if (!EXECUTE) return console.log("\nDry run only. Stop the engine, then re-run with --execute (try --max 5 first).");
+  if (!EXECUTE) return console.log("\nDry run only. To do it, run it again with --execute (try --max 5 first).");
 
   /* ---------------- 3. execute ---------------- */
-  const key = candidateKeys().find((k) => addressOf(k)?.toLowerCase() === owner);
-  if (!key) {
-    const found = candidateKeys().map(addressOf).filter(Boolean);
-    throw new Error(`No private key for the owner ${owner} (keys found for: ${found.join(", ") || "none"}). Pass --env-file or PRIVATE_KEY.`);
-  }
-  const account = privateKeyToAccount(key);
+  if (ENV_FILE && !fs.existsSync(ENV_FILE)) throw new Error(`${ENV_FILE} doesn't exist.`);
+  const account = accountsIn(ENV_FILE, "PRIVATE_KEY").find((a) => same(a.address, owner));
+  if (!account) throw new Error(`${ENV_FILE ? `${ENV_FILE} doesn't hold` : "Pass --env-file with the file that holds"} the private key of the owner ${owner}.`);
   if (balance < BigInt(Math.ceil(txs * 2e12))) throw new Error("Owner balance looks too low for these transactions; top it up first.");
 
-  console.log("\nChecking nobody else is sending from this wallet (75 s)… if the engine is running, stop it first.");
+  console.log("\nChecking that nothing else sends from this wallet (75 s)…");
   const n0 = await client.getTransactionCount({ address: owner, blockTag: "pending" });
   await sleep(75_000);
   let nonce = await client.getTransactionCount({ address: owner, blockTag: "pending" });
-  if (nonce !== n0) throw new Error(`The wallet sent ${nonce - n0} transaction(s) during the check: the engine is still running. Stop it (pm2 stop <name>) and retry.`);
+  if (nonce !== n0) throw new Error(`The wallet sent ${nonce - n0} transaction(s) during the check: the old engine is still running. Stop it (pm2 stop <name>) and retry.`);
 
   const tip = 1000n; // wei; GIWA base fee is a few hundred wei
   const todo = stuck.slice(0, MAX);
@@ -236,7 +214,7 @@ async function main() {
   console.log(`\nSettled now: ${ok}/${todo.length} rounds · fees spent ${formatEther(startBalance - endBalance)} ETH (payouts come from the game contracts, not this wallet)`);
   const bad = after.filter((r) => r.status !== 2);
   if (bad.length) console.log(`Still unsettled (re-run to retry): ${bad.slice(0, 20).map((r) => `${r.game.mode}#${r.roundId}`).join(", ")}${bad.length > 20 ? " …" : ""}`);
-  console.log("Done. Restart the engine: pm2 start <name>");
+  console.log("Done.");
 }
 
 main().catch((e) => { console.error("\nStopped:", e.shortMessage || e.message || e); process.exit(1); });

@@ -2,7 +2,7 @@
 # Add this block to the main Caddyfile (usually /etc/caddy/Caddyfile), then run
 # `caddy validate` and `systemctl reload caddy`. Reload is graceful: the other
 # sites keep running, and if the config is invalid Caddy keeps the old one.
-giwabets.test-hub.xyz {
+giwabets.fun {
 	root * /var/www/giwabets-site/current
 	encode zstd gzip
 
@@ -21,4 +21,8 @@ giwabets.test-hub.xyz {
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+www.giwabets.fun, giwabets.test-hub.xyz {
+	redir https://giwabets.fun{uri} permanent
 }

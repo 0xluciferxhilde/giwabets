@@ -42,6 +42,19 @@ main() {
   local rev
   rev="$(git rev-parse --short HEAD)"
 
+  # the site can't do anything without the contracts, so never publish it before they are there.
+  # If this version of the code came without one of their addresses, the setup's own copy has it
+  local name
+  for name in games pvp; do
+    if ! grep -q "\"$name\": \"0x" shared/gbets.json && grep -qs "\"$name\": \"0x" engine/live.json; then
+      cp engine/live.json shared/gbets.json
+    fi
+  done
+  grep -q '"games": "0x' shared/gbets.json || {
+    echo "The GBETS contracts aren't set up yet. Run: node deploy/start-gbets.mjs" >&2
+    return 1
+  }
+
   # Same bun version the lockfile was tested with, run through npx so nothing
   # is installed globally. nice keeps the other sites responsive meanwhile.
   nice -n 10 npx --yes bun@1.2.14 install --frozen-lockfile

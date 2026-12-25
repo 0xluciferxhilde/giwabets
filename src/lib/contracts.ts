@@ -1,217 +1,111 @@
-/** contracts.ts — GiwaBets on-chain game contracts (GIWA Sepolia, chainId 91342).
+/** contracts.ts — the GiwaBets contracts on GIWA Sepolia (chainId 91342).
  *
- *  All 8 games are independent contracts. A "round" in the UI is the set of
- *  per-contract rounds that share the same lockAt/settleAt timestamps (the
- *  operator creates them together and settles them against the same block).
+ *  GBETS: the coin of the 8 games. Each wallet mints 10,000 for free, once.
+ *  GBP:   GiwaBets Points, 10 for every bet, and more in PvP's Mystery Boxes. They decide the leaderboard.
+ *  Games: rounds, bets and payouts of all 8 games.
+ *  PvP:   30 tiles, one number from drand, bets in test ETH.
+ *  engine/setup.mjs writes their addresses to shared/gbets.json; the source is in contracts/.
  */
+import { parseAbi } from "viem";
+import live from "../../shared/gbets.json";
+import { HEX, type ModeId } from "./modes";
 
-import { parseEther } from "viem";
-import type { ModeId } from "./modes";
+type Address = `0x${string}`;
+export const GBETS = live.gbets as Address;
+export const GBP = live.gbp as Address;
+export const GAMES = live.games as Address;
+export const PVP = (live as { pvp?: string }).pvp as Address;
+/** false only before the contracts are deployed; deploy/deploy-vps.sh never publishes such a build */
+export const READY = [GBETS, GBP, GAMES].every((a) => /^0x[0-9a-fA-F]{40}$/.test(a));
+/** PvP came later than the others, so it has its own */
+export const PVP_READY = /^0x[0-9a-fA-F]{40}$/.test(PVP ?? "");
 
-export const STAKE_ETH = "0.01";
-export const STAKE_WEI = parseEther(STAKE_ETH);
+export const FREE_MINT = 10_000;
 
-/* ------------------------------------------------------------------ ABIs */
+export const COIN_ABI = parseAbi([
+  "function balanceOf(address account) view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
+  // GBETS
+  "function mint()",
+  "function mintedAt(address wallet) view returns (uint256)",
+  "function minters() view returns (uint256)",
+  "function minEth() view returns (uint256)",
+  "function latestMints(uint256 count) view returns (address[] who, uint256[] times)",
+  // GBP
+  "function earned(address wallet) view returns (uint256)",
+  // both, for the owner
+  "function owner() view returns (address)",
+  "function allowed(address who) view returns (bool)",
+  "function setAllowed(address who, bool yes)",
+]);
 
-const roundStatusOut = [
-  { name: "id", type: "uint256" },
-  { name: "lockAt", type: "uint256" },
-  { name: "settleAt", type: "uint256" },
-  { name: "status", type: "uint256" },
-] as const;
+export const GAMES_ABI = parseAbi([
+  "struct RoundView { uint256 id; uint256 lockAt; uint256 settleAt; uint256 target; uint8 state; uint256 txLine; uint256 gasLine; bytes32 hash; uint256 txCount; uint256 gasUsed; uint256[8] results; uint256[8] bets; uint256[4] firstSide; }",
+  "struct BetView { uint256 number; address player; uint256 round; uint256 game; uint256 pick; uint256 placedAt; uint256 settleAt; uint256 target; uint256 line; uint8 state; uint256 result; uint256 payout; }",
+  "function bet(uint256 round, uint256 game, uint256 pick)",
+  "function latestRounds(uint256 count) view returns (RoundView[] list)",
+  "function latestBets(uint256 skip, uint256 count) view returns (BetView[] list)",
+  "function betsOfPlayer(address player, uint256 skip, uint256 count) view returns (BetView[] list)",
+  "function betsOfRound(uint256 round, uint256 skip, uint256 count) view returns (BetView[] list)",
+  "function betCount() view returns (uint256)",
+  "function playerCount() view returns (uint256)",
+  "function pointBetsPerDay() view returns (uint256)",
+  "function players(address player) view returns (uint32 bets, uint32 wins, uint32 day, uint32 today, uint128 won)",
+  "event BetPlaced(uint256 indexed round, address indexed player, uint256 game, uint256 pick)",
+]);
 
-/** CoinFlip / HiLo: two pools (option 1 / option 2). */
-export const BINARY_ABI = [
-  {
-    type: "function", name: "getRound", stateMutability: "view",
-    inputs: [{ name: "roundId", type: "uint256" }],
-    outputs: [
-      ...roundStatusOut,
-      { name: "poolA", type: "uint256" },
-      { name: "poolB", type: "uint256" },
-      { name: "betCount", type: "uint256" },
-      { name: "targetBlockNumber", type: "uint256" },
-      { name: "targetBlockHash", type: "bytes32" },
-      { name: "result", type: "uint256" },
-    ],
-  },
-  {
-    type: "function", name: "placeBet", stateMutability: "payable",
-    inputs: [{ name: "roundId", type: "uint256" }, { name: "pick", type: "uint8" }],
-    outputs: [],
-  },
-  { type: "function", name: "roundCounter", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "treasuryBalance", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  {
-    type: "event", name: "BetPlaced",
-    inputs: [
-      { name: "roundId", type: "uint256", indexed: true },
-      { name: "player", type: "address", indexed: true },
-      { name: "pick", type: "uint8", indexed: false },
-      { name: "amount", type: "uint256", indexed: false },
-    ],
-  },
-  {
-    type: "event", name: "Payout",
-    inputs: [
-      { name: "roundId", type: "uint256", indexed: true },
-      { name: "winner", type: "address", indexed: true },
-      { name: "amount", type: "uint256", indexed: false },
-    ],
-  },
-  {
-    type: "event", name: "RoundSettled",
-    inputs: [
-      { name: "roundId", type: "uint256", indexed: true },
-      { name: "result", type: "uint8", indexed: false },
-      { name: "blockNumber", type: "uint256", indexed: false },
-      { name: "blockHash", type: "bytes32", indexed: false },
-    ],
-  },
-] as const;
+export const PVP_ABI = parseAbi([
+  "struct Info { uint256 open; uint256 time; uint256 roundSeconds; uint256 minBet; uint256 bonanzaPot; uint256 fees; uint256 keepPercent; bool matched; bool paused; }",
+  "struct RoundView { uint256 id; uint256 startedAt; uint256 closeAt; uint256 drandRound; uint8 state; uint256 tile; bool bonanza; bool matched; uint256 players; uint256 bets; uint256 unpaid; uint256 prize; uint256 extra; bytes32 random; uint256[30] onTile; }",
+  "struct BetView { address player; uint256 each; uint256 tiles; uint256 back; }",
+  "function bet(uint256 round, uint256 tiles) payable",
+  "function takeBack(uint256 round)",
+  "function draw(uint256 round, bytes signature)",
+  "function pay(uint256 round, uint256 max)",
+  "function giveBack(uint256 round)",
+  "function claim(address to)",
+  "function openBox() returns (uint256 rarity, uint256 points)",
+  "function info() view returns (Info)",
+  "function roundsFrom(uint256 from, uint256 count) view returns (RoundView[] list)",
+  "function getRound(uint256 id) view returns (RoundView v)",
+  "function betsOf(uint256 round, uint256 skip, uint256 count) view returns (BetView[] list)",
+  "function playerIn(uint256 round, address player) view returns (uint256[30] staked, uint256 back)",
+  "function roundsOfPlayer(address player, uint256 skip, uint256 count) view returns (uint256[] list)",
+  "function boxesOf(address player) view returns (uint256 played, uint256 opened, uint256 ready, uint256 today)",
+  "function owed(address player) view returns (uint256)",
+  "function owner() view returns (address)",
+  "function setPaused(bool on)",
+  "function setRules(uint256 roundSeconds, uint256 minBet, uint256 keepPercent, bool matched)",
+  "function takeFees(address to)",
+  "function fillPot() payable",
+  "event BoxOpened(address indexed player, uint256 number, uint256 rarity, uint256 points)",
+]);
 
-/** TxOverUnder / GasOverUnder: binary pools + the measured block metric. */
-export const BINARY_METRIC_ABI = [
-  {
-    type: "function", name: "getRound", stateMutability: "view",
-    inputs: [{ name: "roundId", type: "uint256" }],
-    outputs: [
-      ...roundStatusOut,
-      { name: "poolA", type: "uint256" },
-      { name: "poolB", type: "uint256" },
-      { name: "betCount", type: "uint256" },
-      { name: "targetBlockNumber", type: "uint256" },
-      { name: "targetBlockHash", type: "bytes32" },
-      { name: "metric", type: "uint256" },
-      { name: "result", type: "uint256" },
-    ],
-  },
-  ...BINARY_ABI.filter((x) => x.name !== "getRound"),
-] as const;
+/* ------------------------------------------------------------------ games */
 
-/** LuckyDigit / NumberGame: single shared pool, uint8 pick. */
-export const POOL_U8_ABI = [
-  {
-    type: "function", name: "getRound", stateMutability: "view",
-    inputs: [{ name: "roundId", type: "uint256" }],
-    outputs: [
-      ...roundStatusOut,
-      { name: "totalPool", type: "uint256" },
-      { name: "betCount", type: "uint256" },
-      { name: "targetBlockNumber", type: "uint256" },
-      { name: "targetBlockHash", type: "bytes32" },
-      { name: "result", type: "uint256" },
-    ],
-  },
-  ...BINARY_ABI.filter((x) => x.name !== "getRound"),
-] as const;
+/** The games in the order the contract numbers them. */
+export const ORDER: ModeId[] = ["coinflip", "hilo", "txou", "gasou", "digit", "number", "closest", "perfectblock"];
+export const gameId = (mode: ModeId) => ORDER.indexOf(mode);
 
-/** Closest: single pool, uint16 pick (0-999). */
-export const POOL_U16_ABI = [
-  ...POOL_U8_ABI.filter((x) => x.name !== "placeBet" && x.name !== "BetPlaced"),
-  {
-    type: "function", name: "placeBet", stateMutability: "payable",
-    inputs: [{ name: "roundId", type: "uint256" }, { name: "pick", type: "uint16" }],
-    outputs: [],
-  },
-  {
-    type: "event", name: "BetPlaced",
-    inputs: [
-      { name: "roundId", type: "uint256", indexed: true },
-      { name: "player", type: "address", indexed: true },
-      { name: "pick", type: "uint16", indexed: false },
-      { name: "amount", type: "uint256", indexed: false },
-    ],
-  },
-] as const;
-
-/** PerfectBlock: single pool, uint256 pick (guessed block number). */
-export const POOL_U256_ABI = [
-  ...POOL_U8_ABI.filter((x) => x.name !== "placeBet" && x.name !== "BetPlaced"),
-  {
-    type: "function", name: "placeBet", stateMutability: "payable",
-    inputs: [{ name: "roundId", type: "uint256" }, { name: "pick", type: "uint256" }],
-    outputs: [],
-  },
-  {
-    type: "event", name: "BetPlaced",
-    inputs: [
-      { name: "roundId", type: "uint256", indexed: true },
-      { name: "player", type: "address", indexed: true },
-      { name: "pick", type: "uint256", indexed: false },
-      { name: "amount", type: "uint256", indexed: false },
-    ],
-  },
-] as const;
-
-/* -------------------------------------------------------------- registry */
-
-export type RoundShape = "binary" | "binaryMetric" | "pool";
-
-export type GameDef = {
-  mode: ModeId;
-  address: `0x${string}`;
-  abi: any;
-  shape: RoundShape;
-  /** encode a UI pick string into the contract argument */
-  encodePick: (pick: string) => bigint | number;
-  /** decode an on-chain result value back into the UI pick string */
-  decodeResult: (v: bigint) => string;
-  /** binary games expose two pools, in this pick order */
-  picks?: [string, string];
+/** Two-sided games: the contract calls these 1 and 2. */
+export const SIDES: Partial<Record<ModeId, [string, string]>> = {
+  coinflip: ["even", "odd"], hilo: ["low", "high"], txou: ["over", "under"], gasou: ["over", "under"],
 };
 
-const bin = (a: [string, string]) => ({
-  encodePick: (p: string) => (p === a[0] ? 1 : 2),
-  decodeResult: (v: bigint) => (v === 1n ? a[0] : v === 2n ? a[1] : ""),
-  picks: a,
-});
+/** A pick as the page writes it, as the number the contract takes. */
+export function encodePick(mode: ModeId, pick: string): bigint {
+  const sides = SIDES[mode];
+  if (sides) return BigInt(sides.indexOf(pick) + 1);
+  return mode === "digit" ? BigInt(parseInt(pick, 16)) : BigInt(pick);
+}
 
-export const GAMES: GameDef[] = [
-  {
-    mode: "coinflip", address: "0x17b1B887da0985335AA3112a9a93CB34844BA562",
-    abi: BINARY_ABI, shape: "binary", ...bin(["even", "odd"]),
-  },
-  {
-    mode: "hilo", address: "0x7DBeB4311B620a27af9925232be1CC877E5dA7D3",
-    abi: BINARY_ABI, shape: "binary", ...bin(["low", "high"]),
-  },
-  {
-    mode: "digit", address: "0x1BfFF6a04E53392Cf4A03FeE3c05e312AE8F0f8B",
-    abi: POOL_U8_ABI, shape: "pool",
-    encodePick: (p) => parseInt(p, 16),
-    decodeResult: (v) => Number(v).toString(16),
-  },
-  {
-    mode: "number", address: "0xD2abE17989bD5e2F54c95959D15DeCd6409F2b09",
-    abi: POOL_U8_ABI, shape: "pool",
-    encodePick: (p) => Number(p),
-    decodeResult: (v) => String(v),
-  },
-  {
-    mode: "closest", address: "0x04764Cca2A234046Dbe68761aa268DD4c2F189dC",
-    abi: POOL_U16_ABI, shape: "pool",
-    encodePick: (p) => Number(p),
-    decodeResult: (v) => String(v),
-  },
-  {
-    mode: "perfectblock", address: "0x68a94e5c4Eb96A560B78e4E83b1aECfF5293319F",
-    abi: POOL_U256_ABI, shape: "pool",
-    encodePick: (p) => BigInt(p),
-    decodeResult: (v) => String(v),
-  },
-  {
-    mode: "txou", address: "0x9131DFc812321E7C93BA985Dad49FbBBd9cfc564",
-    abi: BINARY_METRIC_ABI, shape: "binaryMetric", ...bin(["over", "under"]),
-  },
-  {
-    mode: "gasou", address: "0x429Fa7120f24e4dDBd29a187a96cC27eC207281e",
-    abi: BINARY_METRIC_ABI, shape: "binaryMetric", ...bin(["over", "under"]),
-  },
-];
+/** The other way round: 1 -> "even", 10 -> "a", 44595762 -> "44595762". */
+export function decodePick(mode: ModeId, v: bigint): string {
+  const sides = SIDES[mode];
+  if (sides) return sides[Number(v) - 1] ?? "";
+  return mode === "digit" ? HEX[Number(v)] : v.toString();
+}
 
-export const GAME_BY_MODE: Record<string, GameDef> =
-  Object.fromEntries(GAMES.map((g) => [g.mode, g]));
-
-/** on-chain round status enum */
-export const STATUS = { OPEN: 0, LOCKED: 1, SETTLED: 2 } as const;
+/** State of a round, as the contract numbers it. */
+export const STATES = ["open", "settled", "refunded"] as const;
+export type RoundState = (typeof STATES)[number];

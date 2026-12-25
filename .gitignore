@@ -7,3 +7,5 @@ dist/
 # runtime files from deploy/settle-stuck-rounds.mjs and points/index.mjs
 stuck-rounds-scan.json
 points-state.json*
+# this server's own copy of the contract addresses, from engine/setup.mjs
+engine/live.json

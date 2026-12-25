@@ -1,29 +1,18 @@
-/** points.ts — Season 1 points + weekly leaderboard, read from the points API (points/index.mjs). */
+/** points.ts — the GBP leaderboard, put in order by the points API (points/index.mjs). */
 import React from "react";
 import { POINTS_API } from "./config";
 
-export type BoardRow = { rank: number; wallet: string; bets: number; points: number };
-export type WeekInfo = { index: number; start: string; end: string };
+export type BoardRow = { rank: number; wallet: string; gbp: number; bets: number; wins: number; won: number };
+export type WeekRow = { rank: number; wallet: string; bets: number };
 export type Board = {
-  season: { name: string; start: string };
-  week: WeekInfo & { resetsInSec: number };
   players: number;
+  week: { start: string; end: string; players: number };
   top: BoardRow[];
-  lastWeek: (WeekInfo & { top: BoardRow[] }) | null;
-  rules: { dailyBets: number; dailyPoints: number; tiers: Array<[number, number, number]>; minStakeWei: string };
-  indexedTo: number;
+  weekTop: WeekRow[];
   updatedAt: string;
 };
-export type Profile = {
-  wallet: string;
-  excluded: boolean;
-  points: { total: number; daily: number; weekly: number };
-  today: { bets: number; needed: number; earned: boolean; resetsInSec: number };
-  week: WeekInfo & { bets: number; rank: number | null; projected: number };
-  history: Array<WeekInfo & { bets: number; rank: number; points: number }>;
-  indexedTo: number;
-};
-export type PointsStatus = "loading" | "ok" | "offline";
+export type Rank = { wallet: string; rank: number | null; gbp: number; week: { rank: number | null; bets: number }; players: number };
+export type BoardStatus = "loading" | "ok" | "offline";
 
 async function getJson<T>(path: string): Promise<T> {
   const r = await fetch(`${POINTS_API}${path}`, { cache: "no-store" });
@@ -31,36 +20,32 @@ async function getJson<T>(path: string): Promise<T> {
   return r.json();
 }
 
-/** Polls the leaderboard (and this wallet's profile when connected). */
-export function usePoints(wallet: string | null, active = true) {
+/** The leaderboard, and this wallet's place on it when one is connected. */
+export function useBoard(wallet: string | null) {
   const [board, setBoard] = React.useState<Board | null>(null);
-  const [profile, setProfile] = React.useState<Profile | null>(null);
-  const [status, setStatus] = React.useState<PointsStatus>("loading");
-
+  const [rank, setRank] = React.useState<Rank | null>(null);
+  const [status, setStatus] = React.useState<BoardStatus>("loading");
   React.useEffect(() => {
-    if (!active) return;
     let alive = true;
-    setProfile(null);
+    setRank(null);
     const load = async () => {
+      if (document.visibilityState === "hidden") return;
       try {
-        const [b, p] = await Promise.all([
-          getJson<Board>("/leaderboard"),
-          wallet ? getJson<Profile>(`/profile/${wallet}`) : Promise.resolve(null),
-        ]);
+        const [b, r] = await Promise.all([getJson<Board>("/board"), wallet ? getJson<Rank>(`/board/${wallet}`) : null]);
         if (!alive) return;
+        if (!Array.isArray(b.top) || !Array.isArray(b.weekTop)) throw new Error("not a leaderboard");
         setBoard(b);
-        setProfile(p);
+        setRank(r);
         setStatus("ok");
       } catch {
         if (alive) setStatus((s) => (s === "ok" ? "ok" : "offline")); // keep showing the last good data
       }
     };
-    load();
-    const id = setInterval(load, 20_000);
+    void load();
+    const id = setInterval(load, 15_000);
     return () => { alive = false; clearInterval(id); };
-  }, [wallet, active]);
-
-  return { board, profile, status };
+  }, [wallet]);
+  return { board, rank, status };
 }
 
 /** "2d 4h 12m" until an ISO time. */
@@ -70,22 +55,4 @@ export function timeLeft(iso: string, now = Date.now()) {
   const h = Math.floor(s / 3600); s -= h * 3600;
   const m = Math.floor(s / 60);
   return d > 0 ? `${d}d ${h}h ${m}m` : h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
-/** All-time bet count (every wallet, every game) from the points API; null until it answers. */
-export function useTotalBets() {
-  const [total, setTotal] = React.useState<number | null>(null);
-  React.useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const s = await getJson<{ totalBets: number }>("/stats");
-        if (alive && Number.isFinite(s.totalBets)) setTotal(s.totalBets);
-      } catch { /* keep the last number */ }
-    };
-    load();
-    const id = setInterval(load, 10_000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
-  return total;
 }

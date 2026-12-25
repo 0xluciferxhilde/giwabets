@@ -1,291 +1,194 @@
 #!/usr/bin/env node
 /**
- * GiwaBets Season 1 points indexer + read-only JSON API. No dependencies (Node 22+).
+ * GiwaBets leaderboard: a small index of all bets with a read-only JSON API.
  *
- * It reads BetPlaced logs from the 8 game contracts and turns them into points:
- *   - Daily:  3 bets in one IST day                       -> +100 points
- *   - Weekly: most bets in the week (top 100), paid when the week ends
- *             rank 1 -> 10,000 · 2-5 -> 8,000 · 6-10 -> 5,000 · 11-50 -> 2,000 · 51-100 -> 1,000
- *   - Weeks run Sunday 00:00 IST -> Sunday 00:00 IST. Points add up across weeks.
- * Only bets of at least 0.01 ETH (the game's stake) count, and the contracts' owner
- * wallet is left out. Everything is derived from on-chain logs, so anyone can check it.
+ * GBP (GiwaBets Points) live in their own contract: 10 for every bet on the 8 games, and what PvP players find in
+ * their Mystery Boxes. This program only puts wallets in order:
+ *   - all time: most GBP first; on a tie, whoever got there first
+ *   - this week: most bets on the 8 games since Sunday 00:00 IST
+ * It reads the contracts listed in shared/gbets.json, so anyone can work the same list out from the chain.
  *
  *   PORT=3917 DATA_FILE=/var/www/giwabets-points/state.json node points/index.mjs
  */
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { formatEther, toEventSelector } from "viem";
+import { deployed, ethOf, getBlock, hex, isAddress, readMany, rpc, sleep } from "../engine/chain.mjs";
 
-const RPC_URL = process.env.RPC_URL || "https://sepolia-rpc.giwa.io";
 const PORT = Number(process.env.PORT || 3917); // 3210 is taken by another app on the VPS
 const HOST = process.env.HOST || "127.0.0.1";
 const DATA_FILE = process.env.DATA_FILE || path.resolve("points-state.json");
-const SEASON_START = process.env.SEASON_START || "2026-11-29T00:00:00+05:30"; // Sunday 00:00 IST
-const EXCLUDE = new Set(
-  (process.env.EXCLUDE_WALLETS ?? "0x809be5c77b5167c1c189fc5f658cc97c2c4a1811")
-    .toLowerCase().split(",").map((s) => s.trim()).filter(Boolean),
-);
-const MIN_STAKE_WEI = BigInt(process.env.MIN_STAKE_WEI || "10000000000000000"); // 0.01 ETH
+const EXCLUDE = new Set((process.env.EXCLUDE_WALLETS || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean));
+const POLL_MS = Number(process.env.POLL_MS || 8000);
+const PAGE = 150;                  // bets read per request
+const TOP = 100;
 
-const CONTRACTS = [
-  "0x17b1B887da0985335AA3112a9a93CB34844BA562", // Coin Flip
-  "0x7DBeB4311B620a27af9925232be1CC877E5dA7D3", // Hi-Lo
-  "0x1BfFF6a04E53392Cf4A03FeE3c05e312AE8F0f8B", // Lucky Digit
-  "0xD2abE17989bD5e2F54c95959D15DeCd6409F2b09", // Number 0-99
-  "0x04764Cca2A234046Dbe68761aa268DD4c2F189dC", // Closest
-  "0x68a94e5c4Eb96A560B78e4E83b1aECfF5293319F", // Perfect Block
-  "0x9131DFc812321E7C93BA985Dad49FbBBd9cfc564", // Txn O/U
-  "0x429Fa7120f24e4dDBd29a187a96cC27eC207281e", // Gas O/U
-];
-const BET_TOPICS = [
-  "0x4f1eed5e863a822b0f9eb960dfdab2cc5a99beec4b191f2a7a9c7e28e5a15524", // BetPlaced(uint256,address,uint8,uint256)
-  "0xa16988db649bdb4ec7cf0e32e4dbe1dd9dac70c28d09323c820d395740320b1b", // BetPlaced(uint256,address,uint16,uint256)
-  "0x1b8a9031cb9351278d70a994f81536e9e08c91162e64f92b2fe4766fb7a891b4", // BetPlaced(uint256,address,uint256,uint256)
-];
+const live = deployed();
+if (!live) console.log("The contracts aren't on the chain yet (engine/setup.mjs). Restart this program after that.");
 
-const DEPLOY_BLOCK = 32_158_812; // oldest of the 8 game contracts: the all-time bet count starts here
-const DAILY_BETS = 3;
-const DAILY_POINTS = 100;
-const TIERS = [ // [first rank, last rank, points]
-  [1, 1, 10000], [2, 5, 8000], [6, 10, 5000], [11, 50, 2000], [51, 100, 1000],
-];
-const MAX_RANGE = 10_000;  // the GIWA RPC rejects eth_getLogs over more than 10,000 blocks
-const OVERLAP = 120;       // re-read the newest blocks each poll (lagging RPC nodes)
-const POLL_MS = 10_000;
-const CHUNK_GAP_MS = 400;  // ~2 req/s while catching up; the RPC allows ~7/s per IP and the engine shares it
-
-/* ---------------- IST calendar: days and Sunday-start weeks ---------------- */
+/* ---------------- IST calendar: Sunday-start weeks ---------------- */
 const IST_OFFSET = 19_800; // +05:30 in seconds
-const dayOf = (ts) => Math.floor((ts + IST_OFFSET) / 86_400);
-const weekOf = (ts) => Math.floor((dayOf(ts) + 4) / 7); // 1 Jan 1970 was a Thursday
+const weekOf = (ts) => Math.floor((Math.floor((ts + IST_OFFSET) / 86_400) + 4) / 7); // 1 Jan 1970 was a Thursday
 const weekStart = (w) => (w * 7 - 4) * 86_400 - IST_OFFSET;
-const dayStart = (d) => d * 86_400 - IST_OFFSET;
-const tierPoints = (rank) => (TIERS.find(([a, b]) => rank >= a && rank <= b) || [0, 0, 0])[2];
-
-/* ---------------- RPC ---------------- */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let rpcId = 0;
-async function rpc(method, params) {
-  for (let attempt = 0, delay = 1000; ; attempt++, delay *= 2) {
-    try {
-      const res = await fetch(RPC_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
-        signal: AbortSignal.timeout(30_000),
-      });
-      const body = await res.json().catch(() => null);
-      if (body && !body.error) return body.result;
-      throw new Error(`${res.status} ${body?.error?.message || "bad response"}`);
-    } catch (e) {
-      if (attempt >= 4) throw e;
-      await sleep(delay);
-    }
-  }
-}
-const hex = (n) => "0x" + n.toString(16);
+const iso = (sec) => new Date(sec * 1000).toISOString();
 
 /* ---------------- state ---------------- */
-function freshState() {
-  return { v: 2, seasonStart: SEASON_START, minStake: MIN_STAKE_WEI.toString(), startBlock: 0, scannedTo: 0, anchor: null, seen: {}, totalBets: 0, wallets: {} };
-}
+/** wallets: address -> { gbp, bets, last, weeks: { week: [bets, time of the last one] } }
+ *  boxes: the block up to which Mystery Boxes have been looked for */
+const fresh = () => ({ v: 3, games: live?.games.address, seen: 0, wallets: {} });
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
-    if (s.v === 2 && s.seasonStart === SEASON_START && s.minStake === MIN_STAKE_WEI.toString()) return s;
-    console.log("season settings changed: starting a fresh index");
+    if (s.v === 3 && s.games === live?.games.address) return s;
+    console.log("different contracts: starting a fresh index");
   } catch { /* first run */ }
-  return freshState();
+  return fresh();
 }
-function saveState(s) {
+function saveState() {
   const tmp = DATA_FILE + ".tmp";
   fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-  fs.writeFileSync(tmp, JSON.stringify(s));
+  fs.writeFileSync(tmp, JSON.stringify(state));
   fs.renameSync(tmp, DATA_FILE);
 }
-const state = loadState();
-
-/* GIWA (OP Stack) makes exactly one block per second, so a block's time follows from one anchor. */
-const tsOf = (block) => state.anchor.ts + (block - state.anchor.block);
-
-async function findStartBlock() {
-  const seasonTs = Math.floor(new Date(SEASON_START).getTime() / 1000);
-  const head = await rpc("eth_getBlockByNumber", ["latest", false]);
-  let n = Number(head.number) - (Number(head.timestamp) - seasonTs);
-  if (n > Number(head.number)) { // season not started yet: wait for that block, the board stays empty
-    state.startBlock = n;
-    state.anchor = { block: Number(head.number), ts: Number(head.timestamp) };
-    console.log(`season starts at about block ${n} (${SEASON_START})`);
-    return;
-  }
-  for (let i = 0; i < 4; i++) { // correct for any drift in block times
-    const b = await rpc("eth_getBlockByNumber", [hex(n), false]);
-    const diff = Number(b.timestamp) - seasonTs;
-    if (diff === 0) break;
-    n -= diff;
-  }
-  const b = await rpc("eth_getBlockByNumber", [hex(n), false]);
-  state.startBlock = n;
-  state.anchor = { block: n, ts: Number(b.timestamp) };
-  console.log(`season starts at block ${n} (${new Date(state.anchor.ts * 1000).toISOString()})`);
-}
-
-function addBet(log) {
-  const id = `${log.transactionHash}:${Number(log.logIndex)}`;
-  if (state.seen[id] !== undefined) return;
-  const block = Number(log.blockNumber);
-  state.seen[id] = block;
-  state.totalBets += 1; // every bet from every wallet, any stake, since the contracts were deployed
-  if (block < state.startBlock) return; // before Season 1: counted above, earns no points
-  const wallet = "0x" + log.topics[2].slice(26).toLowerCase();
-  const amount = BigInt("0x" + log.data.slice(2 + 64, 2 + 128));
-  if (amount < MIN_STAKE_WEI || EXCLUDE.has(wallet)) return;
-  const ts = tsOf(block);
-  const w = (state.wallets[wallet] ||= { days: {}, weeks: {} });
-  const day = dayOf(ts), week = weekOf(ts);
-  w.days[day] = (w.days[day] || 0) + 1;
-  const wk = (w.weeks[week] ||= { bets: 0, last: 0 });
-  wk.bets += 1;
-  wk.last = Math.max(wk.last, block);
-}
-
-let head = 0;
+let state = loadState();
+let facts = null;   // totals read from the contracts at the last poll
+let board = null;   // what /board answers, rebuilt after each poll
+let ranks = null;   // wallet -> { rank, week }
 let lastError = null;
-let cache = null; // derived standings, rebuilt after each poll
+let wrong = 0;
+
+/** Reads bets the index hasn't seen, oldest first, and the GBP of everyone who placed one. */
+async function readBets(total) {
+  while (state.seen < total) {
+    // 20 older ones as well, so that bets placed in between don't push the first unseen one off the page
+    const skip = Math.max(0, total - state.seen - PAGE + 20);
+    const [now, list] = await readMany([[live.games, "betCount"], [live.games, "latestBets", [BigInt(skip), BigInt(PAGE)]]]);
+    if (now == null || !list) throw new Error("the games contract didn't answer");
+    const next = [...list].map((b) => ({ n: Number(b.number), who: b.player.toLowerCase(), at: Number(b.placedAt) })).sort((a, b) => a.n - b.n).filter((b) => b.n > state.seen);
+    total = Number(now);
+    if (!next.length || next[0].n !== state.seen + 1) { await sleep(300); continue; } // new bets came in between: ask again
+    const who = [...new Set(next.map((b) => b.who))];
+    const gbp = await readMany(who.map((w) => [live.gbp, "earned", [w]]));
+    if (gbp.some((x) => x == null)) throw new Error("the GBP contract didn't answer");
+    for (const b of next) {
+      const w = (state.wallets[b.who] ||= { gbp: 0, bets: 0, last: 0, weeks: {} });
+      const wk = (w.weeks[weekOf(b.at)] ||= [0, 0]);
+      wk[0]++; wk[1] = b.at; w.last = b.at; w.bets++;
+      for (const k of Object.keys(w.weeks)) if (Number(k) < weekOf(b.at) - 4) delete w.weeks[k];
+    }
+    who.forEach((w, i) => { state.wallets[w].gbp = Number(formatEther(gbp[i])); });
+    state.seen = next[next.length - 1].n;
+    saveState();
+    if (state.seen < total) await sleep(250);
+  }
+}
+
+const OPENED = toEventSelector("BoxOpened(address,uint256,uint256,uint256)");
+/** GBP from Mystery Boxes. The contract keeps no list of them, but its event log does: 10,000 blocks per request at most. */
+async function readBoxes() {
+  if (!live.pvp) return;
+  const head = await getBlock(), end = head.number - 5; // a node that is a little behind would leave out the newest ones
+  for (let from = (state.boxes ?? live.pvpFrom - 1) + 1; from <= end; from = state.boxes + 1) {
+    const to = Math.min(end, from + 9_998);
+    const logs = await rpc("eth_getLogs", [{ address: live.pvp.address, topics: [OPENED], fromBlock: hex(from), toBlock: hex(to) }]);
+    const last = new Map(logs.map((l) => [`0x${l.topics[1].slice(26)}`.toLowerCase(), head.time - (head.number - Number(l.blockNumber))])); // one block a second
+    const who = [...last.keys()], gbp = await readMany(who.map((w) => [live.gbp, "earned", [w]]));
+    if (gbp.some((x) => x == null)) throw new Error("the GBP contract didn't answer");
+    who.forEach((w, i) => {
+      const x = (state.wallets[w] ||= { gbp: 0, bets: 0, last: 0, weeks: {} });
+      x.gbp = Number(formatEther(gbp[i]));
+      x.last = Math.max(x.last, last.get(w));
+    });
+    state.boxes = to;
+    if (who.length || to < end) { saveState(); await sleep(250); }
+  }
+}
 
 async function poll() {
-  if (!state.anchor) await findStartBlock();
-  const h = await rpc("eth_getBlockByNumber", ["latest", false]);
-  head = Number(h.number);
-  const drift = Number(h.timestamp) - tsOf(head);
-  if (Math.abs(drift) > 2) { // re-anchor if block times ever drift
-    console.log(`block time drift ${drift}s: re-anchoring`);
-    state.anchor = { block: head, ts: Number(h.timestamp) };
-  }
-  let from = state.scannedTo ? Math.max(DEPLOY_BLOCK, state.scannedTo - OVERLAP) : DEPLOY_BLOCK;
-  while (from <= head) {
-    const to = Math.min(from + MAX_RANGE - 1, head);
-    const logs = await rpc("eth_getLogs", [{ address: CONTRACTS, topics: [BET_TOPICS], fromBlock: hex(from), toBlock: hex(to) }]);
-    for (const log of logs) addBet(log);
-    state.scannedTo = to;
-    for (const [id, b] of Object.entries(state.seen)) if (b < to - 2000) delete state.seen[id];
-    saveState(state);        // progress survives a restart during the first long catch-up
-    cache = buildStandings(); // the API answers while catching up
-    from = to + 1;
-    if (from <= head) await sleep(CHUNK_GAP_MS);
-  }
-  for (const [id, b] of Object.entries(state.seen)) if (b < state.scannedTo - 2000) delete state.seen[id];
-  saveState(state);
-  cache = buildStandings();
+  const g = live.games;
+  const [betCount, players, minters, supply, minEth, perDay, rounds, engine] = await readMany([
+    [g, "betCount"], [g, "playerCount"], [live.gbets, "minters"], [live.gbets, "totalSupply"], [live.gbets, "minEth"], [g, "pointBetsPerDay"], [g, "latestRounds", [5n]], [g, "engine"],
+  ]);
+  if ([betCount, players, minters, supply, rounds].some((x) => x == null)) throw new Error("the contracts didn't answer");
+  facts = {
+    bets: Number(betCount), players: Number(players), minters: Number(minters), minted: Number(minters) * 10_000, supply: Number(formatEther(supply)),
+    minEth: Number(formatEther(minEth ?? 0n)), pointBetsPerDay: Number(perDay ?? 0), openUntil: Math.max(0, ...rounds.map((r) => Number(r.lockAt))), engine,
+  };
+  await readBets(facts.bets);
+  await readBoxes().catch((e) => { throw new Error(`Mystery Boxes: ${e.shortMessage || e.message}`); });
+  await build();
   lastError = null;
 }
 
-/* ---------------- standings ---------------- */
-function rankWeek(week) {
-  const rows = [];
-  for (const [wallet, w] of Object.entries(state.wallets)) {
-    const wk = w.weeks[week];
-    if (wk && wk.bets > 0) rows.push({ wallet, bets: wk.bets, last: wk.last });
-  }
-  // most bets first; on a tie, whoever got there first (earlier last bet) ranks higher
-  rows.sort((a, b) => b.bets - a.bets || a.last - b.last || (a.wallet < b.wallet ? -1 : 1));
-  return rows.map((r, i) => ({ rank: i + 1, wallet: r.wallet, bets: r.bets, points: tierPoints(i + 1) }));
-}
+async function build() {
+  const thisWeek = weekOf(Date.now() / 1000);
+  const all = Object.entries(state.wallets).filter(([w]) => !EXCLUDE.has(w));
+  const byGbp = all.map(([wallet, w]) => ({ wallet, gbp: w.gbp, last: w.last })).filter((r) => r.gbp > 0).sort((a, b) => b.gbp - a.gbp || a.last - b.last || (a.wallet < b.wallet ? -1 : 1));
+  const week = all.map(([wallet, w]) => ({ wallet, bets: w.weeks[thisWeek]?.[0] ?? 0, last: w.weeks[thisWeek]?.[1] ?? 0 })).filter((r) => r.bets > 0).sort((a, b) => b.bets - a.bets || a.last - b.last || (a.wallet < b.wallet ? -1 : 1));
+  const top = byGbp.slice(0, TOP), weekTop = week.slice(0, TOP);
+  // bets and wins of the rows on show come straight from the contract
+  const need = [...new Set([...top, ...weekTop].map((r) => r.wallet))];
+  const totals = new Map((await readMany(need.map((w) => [live.games, "players", [w]]))).map((p, i) => [need[i], p && { bets: p[0], wins: p[1], won: Number(formatEther(p[4])) }]));
+  const more = (w) => totals.get(w) ?? { bets: 0, wins: 0, won: 0 };
 
-function buildStandings() {
-  const now = Math.floor(Date.now() / 1000);
-  const thisWeek = weekOf(now);
-  const firstWeek = weekOf(Math.floor(new Date(SEASON_START).getTime() / 1000));
-  const weeks = {};
-  for (let w = firstWeek; w <= thisWeek; w++) weeks[w] = rankWeek(w);
-  const totals = {};
-  for (const [wallet, w] of Object.entries(state.wallets)) {
-    const daily = Object.values(w.days).filter((n) => n >= DAILY_BETS).length * DAILY_POINTS;
-    totals[wallet] = { daily, weekly: 0 };
-  }
-  for (let w = firstWeek; w < thisWeek; w++) { // tier points only once a week has ended
-    for (const r of weeks[w]) if (r.points) totals[r.wallet].weekly += r.points;
-  }
-  return { builtAt: now, thisWeek, firstWeek, weeks, totals };
-}
+  // the index and the contract have to agree; if they stop doing so (a chain reorg), start over
+  const off = Object.entries(state.wallets).some(([w, x]) => totals.get(w) && x.bets > totals.get(w).bets);
+  wrong = off ? wrong + 1 : 0;
+  if (wrong >= 3) { console.log("the index doesn't match the contract: reading everything again"); state = fresh(); wrong = 0; return; }
 
-function weekInfo(w) {
-  const start = weekStart(w);
-  return { index: w, start: new Date(start * 1000).toISOString(), end: new Date((start + 7 * 86_400) * 1000).toISOString() };
-}
-
-function leaderboard() {
-  const c = cache;
-  const now = Math.floor(Date.now() / 1000);
-  const rows = c.weeks[c.thisWeek] || [];
-  const last = c.thisWeek > c.firstWeek ? (c.weeks[c.thisWeek - 1] || []) : [];
-  return {
-    season: { name: "Season 1", start: SEASON_START },
-    week: { ...weekInfo(c.thisWeek), resetsInSec: weekStart(c.thisWeek + 1) - now },
-    players: rows.length,
-    top: rows.slice(0, 100),
-    lastWeek: last.length ? { ...weekInfo(c.thisWeek - 1), top: last.slice(0, 10) } : null,
-    rules: { dailyBets: DAILY_BETS, dailyPoints: DAILY_POINTS, tiers: TIERS, minStakeWei: MIN_STAKE_WEI.toString() },
-    indexedTo: state.scannedTo,
-    totalBets: state.totalBets,
-    updatedAt: new Date(c.builtAt * 1000).toISOString(),
+  ranks = new Map(byGbp.map((r, i) => [r.wallet, { rank: i + 1, gbp: r.gbp, week: null }]));
+  week.forEach((r, i) => { const x = ranks.get(r.wallet) ?? { rank: null, gbp: 0 }; x.week = { rank: i + 1, bets: r.bets }; ranks.set(r.wallet, x); });
+  board = {
+    ...facts, engine: undefined, openUntil: undefined,
+    week: { start: iso(weekStart(thisWeek)), end: iso(weekStart(thisWeek + 1)), players: week.length },
+    top: top.map((r, i) => ({ rank: i + 1, wallet: r.wallet, gbp: r.gbp, ...more(r.wallet) })),
+    weekTop: weekTop.map((r, i) => ({ rank: i + 1, wallet: r.wallet, bets: r.bets })),
+    updatedAt: new Date().toISOString(),
   };
 }
 
-function profile(wallet) {
-  const c = cache;
-  const now = Math.floor(Date.now() / 1000);
-  const w = state.wallets[wallet] || { days: {}, weeks: {} };
-  const totals = c.totals[wallet] || { daily: 0, weekly: 0 };
-  const today = dayOf(now);
-  const todayBets = w.days[today] || 0;
-  const row = (c.weeks[c.thisWeek] || []).find((r) => r.wallet === wallet);
-  const history = [];
-  for (let wk = c.firstWeek; wk < c.thisWeek; wk++) {
-    const r = (c.weeks[wk] || []).find((x) => x.wallet === wallet);
-    if (r) history.push({ ...weekInfo(wk), bets: r.bets, rank: r.rank, points: r.points });
-  }
-  return {
-    wallet,
-    excluded: EXCLUDE.has(wallet),
-    points: { total: totals.daily + totals.weekly, daily: totals.daily, weekly: totals.weekly },
-    today: { bets: todayBets, needed: DAILY_BETS, earned: todayBets >= DAILY_BETS, resetsInSec: dayStart(today + 1) - now },
-    week: { ...weekInfo(c.thisWeek), bets: row ? row.bets : 0, rank: row ? row.rank : null, projected: row ? row.points : 0 },
-    history,
-    indexedTo: state.scannedTo,
-  };
+/* ---------------- is the round engine alive? ---------------- */
+let fuel = { at: 0, eth: null };
+/** For an uptime monitor: 200 while a round is open for bets, 503 when none is. */
+async function engineStatus() {
+  if (!live) return [503, { ok: false, error: "the contracts aren't on the chain yet" }];
+  const [rounds] = await readMany([[live.games, "latestRounds", [5n]]]);
+  if (!rounds) throw new Error("no answer");
+  const until = Math.max(0, ...rounds.map((r) => Number(r.lockAt))), ok = until > Date.now() / 1000;
+  if (facts?.engine && Date.now() - fuel.at > 60_000) fuel = { at: Date.now(), eth: Number(formatEther(await ethOf(facts.engine))) };
+  return [ok ? 200 : 503, { ok, [ok ? "openUntil" : "lastRoundClosed"]: until ? iso(until) : null, engineWallet: facts?.engine ?? null, engineEth: fuel.eth }];
 }
+let status = { at: 0, answer: null };
+const cachedStatus = async () => { if (Date.now() - status.at > 10_000) status = { at: Date.now(), answer: await engineStatus() }; return status.answer; };
 
 /* ---------------- HTTP API ---------------- */
 function send(res, code, body) {
-  res.writeHead(code, {
-    "content-type": "application/json; charset=utf-8",
-    "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET, OPTIONS",
-    "cache-control": "no-store",
-  });
+  res.writeHead(code, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "cache-control": "no-store" });
   res.end(JSON.stringify(body));
 }
 
 http.createServer((req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, {});
   if (req.method !== "GET") return send(res, 405, { error: "GET only" });
-  const url = new URL(req.url, "http://x");
-  if (url.pathname === "/health") {
-    return send(res, cache ? 200 : 503, { ok: !!cache, head, indexedTo: state.scannedTo, behind: head - state.scannedTo, error: lastError });
+  const { pathname } = new URL(req.url, "http://x");
+  if (pathname === "/health") return send(res, board ? 200 : 503, { ok: !!board, bets: facts?.bets ?? null, indexed: state.seen, error: lastError });
+  if (pathname === "/engine") return void cachedStatus().then(([code, body]) => send(res, code, body), () => send(res, 503, { ok: false, error: "the GIWA RPC doesn't answer" }));
+  if (pathname === "/") return send(res, 200, { service: "giwabets-points", endpoints: ["/board", "/board/:wallet", "/health", "/engine"] });
+  if (!board) return send(res, 503, { error: "indexing, try again in a few seconds" });
+  if (pathname === "/board") return send(res, 200, board);
+  const m = pathname.match(/^\/board\/(0x[0-9a-fA-F]{40})$/);
+  if (m && isAddress(m[1])) {
+    const wallet = m[1].toLowerCase(), r = ranks.get(wallet);
+    return send(res, 200, { wallet, rank: r?.rank ?? null, gbp: r?.gbp ?? 0, week: r?.week ?? { rank: null, bets: 0 }, players: ranks.size });
   }
-  if (!cache) return send(res, 503, { error: "indexing, try again in a few seconds" });
-  if (url.pathname === "/stats") return send(res, 200, { totalBets: state.totalBets, indexedTo: state.scannedTo, head, behind: head - state.scannedTo });
-  if (url.pathname === "/leaderboard") return send(res, 200, leaderboard());
-  const m = url.pathname.match(/^\/profile\/(0x[0-9a-fA-F]{40})$/);
-  if (m) return send(res, 200, profile(m[1].toLowerCase()));
-  if (url.pathname === "/") return send(res, 200, { service: "giwabets-points", endpoints: ["/leaderboard", "/profile/:wallet", "/stats", "/health"] });
   return send(res, 404, { error: "not found" });
-}).listen(PORT, HOST, () => console.log(`points API on http://${HOST}:${PORT} · data ${DATA_FILE}`));
+}).listen(PORT, HOST, () => console.log(`points API on http://${HOST}:${PORT}, data ${DATA_FILE}`));
 
 (async function loop() {
-  for (;;) {
-    try { await poll(); } catch (e) { lastError = String(e.message || e); console.error("poll failed:", lastError); }
+  await rpc("eth_chainId", []).catch(() => {});
+  while (live) {
+    try { await poll(); } catch (e) { lastError = String(e.shortMessage || e.message || e); console.error("poll failed:", lastError); }
     await sleep(POLL_MS);
   }
 })();
