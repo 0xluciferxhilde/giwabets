@@ -3,12 +3,12 @@ import { Minus, Plus } from "lucide-react";
 import { CLOSEST_REACH, HEX, PERFECT_SPAN, showPick } from "../lib/modes";
 import type { Market } from "../lib/markets";
 import { useMedia } from "../lib/ui";
-import { SmallTile, TileShape } from "./Roof";
+import { SmallTile } from "./Roof";
 
 const any = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const N16 = Array.from({ length: 16 }, (_, i) => i);
 
-/** The answers of a game, ready to be tapped. Two big tiles, a field of small ones, or a line to slide on. */
+/** The answers of a game, ready to be tapped. Two big keys, a field of small tiles, or a line to slide on. */
 export default function Pick({ market, pick, onPick, disabled = false }: { market: Market; pick: string; onPick: (pick: string, el: HTMLElement | null) => void; disabled?: boolean }) {
   const phone = useMedia("(max-width: 860px)"), wide = useMedia("(min-width: 1240px)");
   if (market.sides) return (
@@ -16,8 +16,7 @@ export default function Pick({ market, pick, onPick, disabled = false }: { marke
       {market.sides.map((s, i) => (
         <div key={s.pick} className="g-side">
           {market.id === "hilo" && <Numbers from={i * 8} on={pick === s.pick} />}
-          <button className={`g-tile${pick === "" ? "" : pick === s.pick ? " on" : " off"}`} style={{ height: phone ? 134 : market.id === "hilo" ? 158 : 190 }} aria-pressed={pick === s.pick} disabled={disabled} onClick={(e) => onPick(s.pick, e.currentTarget)}>
-            <TileShape height={phone ? 134 : market.id === "hilo" ? 158 : 190} />
+          <button className={`g-key${pick === "" ? "" : pick === s.pick ? " on" : " off"}`} style={{ height: phone ? 134 : market.id === "hilo" ? 158 : 190 }} aria-pressed={pick === s.pick} disabled={disabled} onClick={(e) => onPick(s.pick, e.currentTarget)}>
             <b>{s.label}</b><small>{s.hint}</small>
           </button>
         </div>
@@ -90,7 +89,7 @@ function Near({ pick, onPick, disabled }: { pick: string; onPick: (pick: string,
 export function Picked({ market, pick, result }: { market: Market; pick: string; /** the number that came up, and the answer it makes right */ result?: { number: string; answer: string; right: boolean } }) {
   const phone = useMedia("(max-width: 860px)");
   const h = result ? (phone ? 96 : 110) : phone ? 134 : market.id === "hilo" ? 158 : 190;
-  const tile = (key: string, tone: "on" | "off" | "was", big: string, small: string) => <div key={key} className={`g-tile ${tone}`} style={{ height: h }}><TileShape height={h} /><b className="g-n">{big}</b><small>{small}</small></div>;
+  const tile = (key: string, tone: "on" | "off" | "was", big: string, small: string) => <div key={key} className={`g-key ${tone}`} style={{ height: h }}><b className="g-n">{big}</b><small>{small}</small></div>;
   if (market.sides) return (
     <div className={`g-two${result ? " small" : ""}`}>
       {market.sides.map((s, i) => (

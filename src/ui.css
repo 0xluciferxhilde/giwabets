@@ -1,7 +1,7 @@
 /* GiwaBets design system.
  *
  * giwa (기와) is the Korean roof tile, and the logo is two of them. The roof at the top of a page is
- * the scoreboard: its numbers are tiles that were turned. Buttons that are an answer are big tiles too.
+ * the scoreboard: its numbers are tiles that were turned. Small numbers to pick are tiles too; the two big answers are keys to press.
  *
  * One accent, celadon, the glaze of old Korean ceramics. It means "you": your answer, your win, the
  * next thing to do. Everything else is slate. In charts and in the PvP ring the two sides differ in
@@ -17,7 +17,7 @@
   --g-bg: #121618; --g-panel: #191e21; --g-raise: #20272a; --g-press: #2c3539; --g-soft: #252d31; --g-field: #0e1214;
   --g-line: #2a3236; --g-line2: #424e53;
   --g-ink: #eef2f0; --g-ink2: #a9b4b6; --g-ink3: #8d999c;
-  --g-ac: #a3dcc3; --g-ac-ink: #a3dcc3; --g-ac-soft: #1e312b; --g-ac-soft2: #2a463d; --g-on-ac: #0e1513;
+  --g-ac: #a3dcc3; --g-ac-ink: #a3dcc3; --g-ac-soft: #1e312b; --g-ac-soft2: #2a463d; --g-on-ac: #0e1513; --g-ac-edge: #5d8673; --g-soft-edge: #1b2225;
   --g-cool: #c6d0d1; --g-cool-ink: #c6d0d1; --g-cool-soft: #252d31; --g-cool-soft2: #2c3539;
   --g-warm: #718288; --g-warm-ink: #a9b4b6; --g-warm-soft: #20272a; --g-warm-soft2: #2c3539;
   --g-on-side: #0e1513;
@@ -42,7 +42,7 @@
   --g-bg: #eceff0; --g-panel: #ffffff; --g-raise: #f1f4f5; --g-press: #dbe2e5; --g-soft: #dbe2e5; --g-field: #f7f9fa;
   --g-line: #d3dade; --g-line2: #b0bcc1;
   --g-ink: #161c1f; --g-ink2: #4c585e; --g-ink3: #59666c;
-  --g-ac: #1a7c60; --g-ac-ink: #0f6b51; --g-ac-soft: #d9ede6; --g-ac-soft2: #bfe0d4; --g-on-ac: #ffffff;
+  --g-ac: #1a7c60; --g-ac-ink: #0f6b51; --g-ac-soft: #d9ede6; --g-ac-soft2: #bfe0d4; --g-on-ac: #ffffff; --g-ac-edge: #0f5240; --g-soft-edge: #b3bfc4;
   --g-cool: #2f3c42; --g-cool-ink: #2f3c42; --g-cool-soft: #e4eaec; --g-cool-soft2: #dbe2e5;
   --g-warm: #6b7a81; --g-warm-ink: #4c585e; --g-warm-soft: #f1f4f5; --g-warm-soft2: #dbe2e5;
   --g-on-side: #ffffff;
@@ -281,13 +281,18 @@ html[data-vt="theme"]::view-transition-old(root) { animation: none; } html[data-
 
 .g-do { min-height: 252px; } .g-do.coins { min-height: 314px; }
 .g-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } .g-two.one { grid-template-columns: minmax(0, 356px); }
-.g-app .g-tile { position: relative; display: grid; place-content: center; width: 100%; color: var(--g-on-ac); text-align: center; transition: transform 160ms var(--g-ease), color var(--g-t2); }
-.g-tile b, .g-tile small { position: relative; } .g-tile b { font-size: clamp(42px, 4.7vw, 62px); font-weight: 750; font-stretch: 78%; line-height: 1; letter-spacing: -.015em; } .g-tile small { margin-top: 5px; font-size: 16px; font-weight: 550; }
-@media (hover: hover) { .g-app button.g-tile:hover:not(:disabled) { transform: translateY(-4px); } }
-.g-app button.g-tile:active:not(:disabled) { transform: scale(.97); } .g-app button.g-tile:focus-visible { outline-offset: 6px; border-radius: 14px; }
-.g-tile.off { color: var(--g-ink2) !important; } .g-tile.off path { fill: var(--g-soft); } @media (hover: hover) { button.g-tile.off:hover:not(:disabled) path { fill: var(--g-press); } }
-.g-tile.was { color: var(--g-bg) !important; } .g-tile.was path { fill: var(--g-ink); }
-.g-two.small .g-tile b { font-size: 38px; } .g-two.small .g-tile small { font-size: 14px; margin-top: 2px; }
+/* an answer: a key with a thick front edge. Its height includes the edge. Pressing it, or having chosen it, takes it down */
+.g-app .g-key { --edge: 9px; --down: 0px; --face: var(--g-ac); --side: var(--g-ac-edge); position: relative; z-index: 0; display: grid; place-content: center; width: 100%; padding-bottom: var(--edge); color: var(--g-on-ac); text-align: center; transition: color var(--g-t2); }
+.g-key::before, .g-key::after { content: ""; position: absolute; z-index: -1; inset: var(--edge) 0 0; border-radius: 22px; border: 1px solid transparent; background: var(--side); transition: background-color var(--g-t2), transform 110ms var(--g-ease); }
+.g-key::after { inset: 0 0 var(--edge); background: var(--face); transform: translateY(var(--down)); }
+.g-key b, .g-key small { transform: translateY(var(--down)); transition: transform 110ms var(--g-ease); } .g-key b { font-size: clamp(42px, 4.7vw, 62px); font-weight: 750; font-stretch: 78%; line-height: 1; letter-spacing: -.015em; } .g-key small { margin-top: 5px; font-size: 16px; font-weight: 550; }
+.g-app .g-key.off { color: var(--g-ink2); --face: var(--g-soft); --side: var(--g-soft-edge); } .g-app .g-key.was { color: var(--g-bg); --face: var(--g-ink); }
+@media (hover: hover) { .g-app button.g-key:hover:not(:disabled) { --down: -2px; } .g-app button.g-key.off:hover:not(:disabled) { --face: var(--g-press); } }
+.g-app button.g-key.on:not(:disabled), .g-app button.g-key.on { --down: 5px; } .g-app button.g-key:active:active:not(:disabled) { --down: 7px; }
+/* after the guess it can't be pressed any more: flat, and as low as a key that was pushed all the way in */
+.g-app div.g-key { --edge: 0px; } div.g-key::before { display: none; } .g-app .g-two:not(.small) div.g-key { padding-top: 9px; } .g-two:not(.small) div.g-key::after { inset: 9px 0 0; }
+.g-app button.g-key:focus-visible { outline-offset: 5px; border-radius: 26px; }
+.g-two.small .g-key b { font-size: 38px; } .g-two.small .g-key small { font-size: 14px; margin-top: 2px; }
 .g-nums { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 8px; }
 .g-num-t { position: relative; display: grid; place-items: center; height: 44px; font-size: 19px; color: var(--g-ink2); } .g-num-t b { position: relative; padding-top: 3px; font-weight: 700; font-stretch: 84%; } .g-num-t path { fill: var(--g-soft); }
 .g-nums.on .g-num-t { color: var(--g-ac-ink); } .g-nums.on path { fill: var(--g-ac-soft2); }
@@ -333,7 +338,7 @@ html[data-vt="theme"]::view-transition-old(root) { animation: none; } html[data-
 @media (max-width: 1180px) { .g-more-games ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g-play { gap: 22px 32px; } }
 @media (max-width: 860px) {
   .g-play { grid-template-columns: minmax(0, 1fr); padding-top: 24px; gap: 20px; } .g-app .g-play h1 { font-size: clamp(50px, 15.4vw, 76px); } .g-app .g-play h1.long { font-size: clamp(42px, 12vw, 58px); }
-  .g-do, .g-do.coins { min-height: 236px; } .g-go.stay { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 3; margin: 8px calc(var(--g-gut) * -1) 0; padding: 10px var(--g-gut) 12px; background: var(--g-bg); } .g-two { gap: 12px; } .g-tile b { font-size: 46px; } .g-nums { grid-template-columns: repeat(4, 1fr); } .g-num-t { height: 38px; font-size: 18px; }
+  .g-do, .g-do.coins { min-height: 236px; } .g-go.stay { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 3; margin: 8px calc(var(--g-gut) * -1) 0; padding: 10px var(--g-gut) 12px; background: var(--g-bg); } .g-two { gap: 12px; } .g-key b { font-size: 46px; } .g-nums { grid-template-columns: repeat(4, 1fr); } .g-num-t { height: 38px; font-size: 18px; }
   .g-app .g-field-t.c8 { gap: 6px 5px; } .g-app .g-field-t.c8 button { height: 58px; font-size: 25px; } .g-app .g-field-t.c10 button { height: 40px; font-size: 18px; }
   .g-top-roof > .g-wrap { padding-top: 24px; } .g-how ol { grid-template-columns: minmax(0, 1fr); gap: 20px; } .g-mint-top { grid-template-columns: minmax(0, 1fr); } .g-lone .g-row > .g-btn { flex: 1 1 100%; }
 }

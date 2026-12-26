@@ -231,7 +231,7 @@ function PlayRoof({ view, past, until, text, right, tap }: { view: string; past:
   const show: Show = view === "ask" ? { kind: "past", past }
     : counting ? (left > 0 ? { kind: "text", text: clock(left), tone: "lit" } : { kind: "text", text: "?", tone: "hot" })
     : { kind: "text", text, tone: right ? "hot" : "lit", wave: right };
-  const from: From = view === "ask" ? (before.current ? { x: 1, y: 0.5, slow: 9 } : null) : counting ? (first ? { x: tap.current ?? 0.5, y: 1.3, slow: 13 } : { x: 0.5, y: 0.5, slow: 5 }) : { x: 0.5, y: 0.5, slow: right ? 18 : 10 };
+  const from: From = view === "ask" ? (before.current ? { x: 1, y: 0.5, slow: 5.4 } : null) : counting ? (first ? { x: tap.current ?? 0.5, y: 1.3, slow: 8 } : { x: 0.5, y: 0.5, slow: 3 }) : { x: 0.5, y: 0.5, slow: right ? 11 : 6 };
   const label = view === "ask" ? (past.length ? `The last numbers were ${past.join(", ")}. The next one is still open.` : "The next number is still open.")
     : counting ? (left > 0 ? `The number lands in ${clock(left)}` : "The number is about to show") : `The number is ${text}`;
   return <Roof show={show} from={from} label={label} />;

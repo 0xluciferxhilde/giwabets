@@ -33,7 +33,8 @@ export type From = { x: number; y: number; slow: number } | null;
 const NONE = 0, PAST = 1, LIT = 2, HOT = 3;
 type Cell = { shade: number; now: number; to: number; at: number; wave: boolean };
 type Word = { text: string; tone: number };
-const FLIP = 380;
+/** How long one tile takes to turn over, in ms. */
+const FLIP = 230;
 
 export class Roof {
   private ctx: CanvasRenderingContext2D;
@@ -118,7 +119,7 @@ export class Roof {
       if (o.at && now > o.at + FLIP / 2) o.now = o.to;
       o.to = want[i]; o.wave = wave;
       const c = i % cols, r = Math.floor(i / cols);
-      o.at = now + (from ? Math.hypot(c - from.x * cols, (r - from.y * rows) * 0.9) * from.slow : c * 8 + r * 13) + Math.random() * 50;
+      o.at = now + (from ? Math.hypot(c - from.x * cols, (r - from.y * rows) * 0.9) * from.slow : c * 5 + r * 8) + Math.random() * 30;
     });
     this.run();
   }
@@ -127,7 +128,7 @@ export class Roof {
   breathe() {
     if (this.calm() || !this.cells.length || this.raf) return;
     const now = performance.now();
-    this.cells.forEach((o, i) => { if (o.to === HOT && !o.at) o.at = now + Math.floor(i / this.cols) * 55; });
+    this.cells.forEach((o, i) => { if (o.to === HOT && !o.at) o.at = now + Math.floor(i / this.cols) * 33; });
     for (let i = 0; i < 9; i++) {
       const o = this.cells[Math.floor(Math.random() * this.cells.length)];
       if (o.to === NONE && !o.at) { o.shade = Math.floor(Math.random() * 4); o.at = now + Math.random() * 900; }

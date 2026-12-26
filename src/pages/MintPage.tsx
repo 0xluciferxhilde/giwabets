@@ -31,7 +31,7 @@ export default function MintPage() {
 
   return (
     <main className="g-main g-top-roof g-mint" id="main">
-      <Roof show={{ kind: "text", text: fmt(done ? have : FREE_MINT), short: narrow(done ? have : FREE_MINT), tone: "hot", wave: justMinted }} from={justMinted ? { x: 0.5, y: 0.5, slow: 18 } : null} label={done ? `You have ${fmt(have)} coins` : `${fmt(FREE_MINT)} free coins`} />
+      <Roof show={{ kind: "text", text: fmt(done ? have : FREE_MINT), short: narrow(done ? have : FREE_MINT), tone: "hot", wave: justMinted }} from={justMinted ? { x: 0.5, y: 0.5, slow: 11 } : null} label={done ? `You have ${fmt(have)} coins` : `${fmt(FREE_MINT)} free coins`} />
       <div className="g-wrap">
         {done ? (
           <section className="g-lone">
